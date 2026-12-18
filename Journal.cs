@@ -5,14 +5,15 @@ partial class MainWindow
 {
     DateTime? from, to;
     static string Iso(DateTime d) => d.ToString("yyyy-MM-dd");
-    void Workout(int i = -1, string? title = null, Day? day = null) => Form(i >= 0 ? "edit" : day == null ? "free" : "start", panel =>
+    void Workout(int i = -1, string? title = null, Day? day = null, DateTime? dateChosen = null) => Form(i >= 0 ? "edit" : day == null ? "free" : "start", panel =>
     {
         Session? old = i < 0 ? null : P.History[i];
-        var start = old?.Start ?? DateTime.Now;
+        var start = old?.Start ?? (dateChosen ?? DateTime.Today).Date.Add(DateTime.Now.TimeOfDay);
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
         var top = Card(panel); var r = RowIn(top);
         var name = Input(r, "name", old?.Name ?? title, 230); name.MaxLength = 250;
         var date = Input(r, "date", Iso(start), 155); var time = Input(r, "time", start.ToString("HH:mm"), 135);
+        date.IsReadOnly = dateChosen.HasValue;
         var minutes = Input(r, "minutes", old?.Minutes); var rating = Input(r, "rating", old?.Rating ?? 5, 145);
         if (i < 0) top.Children.Add(Label(T("clock")));
         Notes(top, old?.Notes, out var notes);
@@ -97,30 +98,32 @@ partial class MainWindow
         }
         else
         {
-            content.Children.Add(Row(Btn("free", () => Workout(), true)));
+
             var list = P.History.Index().Where(x => Within(x.Item.Start)).OrderByDescending(x => x.Item.Start).ToList();
             var stats = RowIn(content);
             void Stat(string key, long n) => Card(stats, Label(T(key)), Label(n.ToString(), 25, true));
             Stat("total", list.Count); Stat("duration", list.Sum(x => (long)x.Item.Minutes));
             Stat("active", list.Select(x => x.Item.Start.Date).Distinct().Count());
             if (list.Count == 0) Card(content, Label(T("none")));
-            foreach (var (i, s) in list)
+            foreach (var (i, s) in list) SessionCard(i, s);
+        }
+    }
+
+    void SessionCard(int i, Session s)
+    {
+        var card = Card(content, Label(s.Name, 19, true), Label($"{s.Start:yyyy-MM-dd HH:mm}    ·    {s.Minutes} min    ·    {T("rating")}   {s.Rating}"));
+        foreach (var block in Blocks(s.Sets))
+        {
+            card.Children.Add(Label(Display(block[0].Name), 16, true));
+            var summary = RowIn(card);
+            foreach (var (j, e) in block.Index())
             {
-                var card = Card(content, Label(s.Name, 19, true), Label($"{s.Start:yyyy-MM-dd HH:mm}    ·    {s.Minutes} min    ·    {T("rating")}   {s.Rating}"));
-                foreach (var block in Blocks(s.Sets))
-                {
-                    card.Children.Add(Label(Display(block[0].Name), 16, true));
-                    var summary = RowIn(card);
-                    foreach (var (j,e) in block.Index())
-                    {
-                        var values = new[] { e.Reps + " " + T("reps").ToLower(), e.Kg + " kg", e.Seconds + " s", e.Km + " km" };
-                        summary.Children.Add(Label($"{T("set")} {j+1}   " + string.Join(" · ", values.Where(v => !v.StartsWith(' '))) + "    "));
-                    }
-                }
-                if (!string.IsNullOrEmpty(s.Notes)) card.Children.Add(Label(s.Notes));
-                card.Children.Add(Row(Btn("edit", () => Workout(i)), Btn("delete", () => Delete(s.Name, () => P.History.RemoveAt(i)))));
+                var values = new[] { e.Reps + " " + T("reps").ToLower(), e.Kg + " kg", e.Seconds + " s", e.Km + " km" };
+                summary.Children.Add(Label($"{T("set")} {j + 1}   " + string.Join(" · ", values.Where(v => !v.StartsWith(' '))) + "    "));
             }
         }
+        if (!string.IsNullOrEmpty(s.Notes)) card.Children.Add(Label(s.Notes));
+        card.Children.Add(Row(Btn("edit", () => Workout(i, dateChosen: page == "diary" ? selected : null)), Btn("delete", () => Delete(s.Name, () => P.History.RemoveAt(i)))));
     }
     void Chart(List<Measure> list)
     {

@@ -18,6 +18,12 @@ partial class MainWindow
         var p = new Person("A", null, null, null);
         d.People.Add(p); d.People.Add(new("B", null, null, null));
         p.Plans.Add(new("A", [new("B", [new("@run", 1, null, null, null, 60, 1)])]));
+        foreach (var title in new[] { "B", "C" })
+            p.Plans.Add(new(title, [new(title, [new("@bench", 3, 10, 10, null, null, null)])]));
+        p.Week[DayOfWeek.Monday] = p.Plans[0].Id;
+        p.Week[DayOfWeek.Wednesday] = p.Plans[1].Id;
+        p.Week[DayOfWeek.Friday] = p.Plans[2].Id;
+        d.People[1].Plans.Add(new("Legacy", [p.Plans[0].Days[0], p.Plans[1].Days[0]]));
         disk.Save(d);
         d.Dark = d.English = true;
         p.History.Add(new("A", DateTime.Today, 1, 5, "", [new("@run", null, null, 60, 1)]));
@@ -27,6 +33,16 @@ partial class MainWindow
         var loaded = disk.Load();
         Check(loaded.English && loaded.Dark && loaded.People[0].History.Single().Sets.Single().Km == 1 &&
             loaded.People[1].History.Count == 0 && disk.Load(true).People[0].History.Count == 0);
+        var monday = new DateTime(2026, 12, 14);
+        var person = loaded.People[0];
+        Check(person.Scheduled(monday)?.Name == "A" && person.Scheduled(monday.AddDays(1)) == null);
+        Check(person.Scheduled(monday.AddDays(9))?.Name == "B" && person.Scheduled(monday.AddDays(18))?.Name == "C");
+        Check(loaded.People[1].Scheduled(monday) == null && loaded.People[1].Plans.Count == 2);
+        var copy = Store.Clone(person);
+        copy.Plans[0] = copy.Plans[0] with { Name = "Renamed" };
+        Check(copy.Scheduled(monday)?.Name == "Renamed");
+        copy.RemovePlan(0);
+        Check(copy.Scheduled(monday) == null && copy.History.Single().Name == "A");
         var file = Path.Combine(path, "gym.json");
         foreach (var bad in new[] { "", "{" })
         {
@@ -41,7 +57,7 @@ partial class MainWindow
         {
             loaded.English = loaded.Dark = english;
             Check(w.Display("@run") == (english ? "Running" : "Bieg"));
-            foreach (var key in new[] { "profiles", "plans", "history", "body", "settings" })
+            foreach (var key in new[] { "profiles", "plans", "schedule", "diary", "history", "body", "settings" })
             {
                 w.Go(key);
                 w.Measure(new Size(1080, 740)); w.Arrange(new Rect(0, 0, 1080, 740)); w.UpdateLayout();
@@ -57,15 +73,15 @@ partial class MainWindow
             Check(lines.Children.Count == 3 && read().Count == 0);
             var first = (Panel)lines.Children[0];
             var second = (Panel)lines.Children[1];
-            FieldAt(first,1).Text = "10";
-            FieldAt(second,1).Text = "8";
-            FieldAt(first,2).Text = "40";
-            FieldAt(second,2).Text = "35";
-            Check(read().Select(e=>e.Kg).SequenceEqual(new double?[]{40,35}));
+            FieldAt(first, 1).Text = "10";
+            FieldAt(second, 1).Text = "8";
+            FieldAt(first, 2).Text = "40";
+            FieldAt(second, 2).Text = "35";
+            Check(read().Select(e => e.Kg).SequenceEqual(new double?[] { 40, 35 }));
             common.IsChecked = true;
-            FieldAt(options,1).Text = "42,5";
+            FieldAt(options, 1).Text = "42,5";
             var saved = Store.Clone(read());
-            Check(saved.Count == 2 && saved.All(e=>e.Kg == 42.5) && saved[1].Reps == 8);
+            Check(saved.Count == 2 && saved.All(e => e.Kg == 42.5) && saved[1].Reps == 8);
             Check(w.ExerciseLog(new StackPanel(), saved, null)().SequenceEqual(saved));
             common.IsChecked = false;
             Check(read()[1].Kg == 35);

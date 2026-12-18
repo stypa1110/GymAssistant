@@ -33,15 +33,12 @@ storage	Dane i automatyczna kopia zapasowa	Data and automatic backup
 addPlan	Dodaj plan	Add plan
 copy	Kopiuj	Duplicate
 suffix	kopia	copy
-day	Dzień treningowy	Training day
-addDay	Dodaj dzień	Add day
 exercise	Ćwiczenie	Exercise
 addEx	Dodaj ćwiczenie	Add exercise
 count	Serie	Sets
 kg	Ciężar (kg)	Load (kg)
 sec	Czas (s)	Time (s)
 km	Dystans (km)	Distance (km)
-start	Rozpocznij	Start
 free	Trening bez planu	Free workout
 addSet	Dodaj serię	Add set
 reps	Powtórzenia	Reps
@@ -60,7 +57,6 @@ to	Do	To
 apply	Filtruj	Apply
 reset	Wszystkie daty	All dates
 none	Brak wpisów w tym okresie.	No entries in this period.
-noPlans	Utwórz pierwszy plan i dodaj do niego dni treningowe.	Create your first plan and add training days.
 total	Treningi	Workouts
 duration	Łącznie (min)	Total (min)
 active	Dni z treningiem	Active days
@@ -87,3 +83,19 @@ goal	Cel	Target
 mark	Wpisz wyniki każdej serii. Puste serie zostaną pominięte. Przy ćwiczeniach bez obciążenia możesz zostawić ciężar pusty.	Enter results for each set. Blank sets are skipped. Leave weight blank for bodyweight exercises.
 atLeast	Wpisz wynik przynajmniej jednej serii.	Enter at least one set result.
 cardio	Czas i dystans	Time and distance
+schedule	Harmonogram	Schedule
+diary	Dziennik treningowy	Workout diary
+noPlans	Utwórz osobny plan dla każdego treningu, np. Trening A.	Create a separate plan for each workout, such as Workout A.
+start	Wpisz wyniki	Log results
+duplicatePlan	Plan o tej nazwie już istnieje.	A plan with this name already exists.
+rest	Dzień wolny	Rest day
+weekly	Tydzień powtarza się automatycznie. Zmiany dotyczą wszystkich tygodni i nie zmieniają zapisanych wyników.	The week repeats automatically. Changes apply to all weeks and keep saved results intact.
+editWeek	Edytuj tydzień	Edit week
+today	Dzisiaj	Today
+logged	Zapisane treningi	Logged workouts
+planned	Zaplanowano	Scheduled
+prevMonth	Poprzedni miesiąc	Previous month
+nextMonth	Następny miesiąc	Next month
+legend	✓ Zapisano wyniki    ·    Nazwa w kalendarzu oznacza plan na dany dzień.	✓ Results logged    ·    Calendar names show scheduled workouts.
+another	Inny plan	Other plan
+removePlan	Usunięcie planu zwolni przypisane dni tygodnia. Historia pozostanie bez zmian. Usunąć plan?	Deleting the plan will clear its scheduled days. History will be preserved. Delete this plan?

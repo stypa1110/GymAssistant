@@ -98,18 +98,15 @@ partial class MainWindow
     }
     void Plans()
     {
-        content.Children.Add(Row(Btn("addPlan", () => PlanForm(-1), true), Btn("free", () => Workout())));
+        content.Children.Add(Row(Btn("addPlan", () => PlanForm(-1), true)));
         if (P.Plans.Count == 0) Card(content, Label(T("noPlans")));
         foreach (var (i, plan) in P.Plans.Index())
         {
             var card = Card(content, Label(plan.Name, 21, true), Row(Btn("edit", () => PlanForm(i)),
-                Btn("copy", () => Commit(() => P.Plans.Add(Store.Clone(plan) with { Name = plan.Name + " · " + T("suffix") }))),
-                Btn("delete", () => Delete(plan.Name, () => P.Plans.RemoveAt(i)))));
-            foreach (var day in plan.Days)
-            {
-                card.Children.Add(Row(Label(day.Name, 17, true), Btn("start", () => Workout(-1, plan.Name + " / " + day.Name, day), true)));
-                foreach (var e in day.Items) card.Children.Add(Label($"{Display(e.Name)}    {Goal(e)}"));
-            }
+                Btn("copy", () => Commit(() => P.Plans.Add(Store.Clone(plan) with { Id = Guid.NewGuid(), Name = plan.Name + " · " + T("suffix") }))),
+                Btn("delete", () => { if (Ask(plan.Name + "\n" + T("removePlan"))) Commit(() => P.RemovePlan(i)); })));
+            foreach (var e in plan.Days[0].Items)
+                card.Children.Add(Label($"{Display(e.Name)}    {Goal(e)}"));
         }
     }
     string Goal(Target e) => $"{e.Count} × {(e.Max ?? e.Min)?.ToString() ?? "—"} {T("reps").ToLower()}";
@@ -118,38 +115,33 @@ partial class MainWindow
         Plan? old = i < 0 ? null : P.Plans[i];
         var name = Input(RowIn(panel), "name", old?.Name, 360);
         panel.Children.Add(Label(T("planHint")));
-        var days = new List<Func<Day>>();
-        var host = new StackPanel(); panel.Children.Add(host);
-        void AddDay(Day? d) => Removable(host, days, box =>
+        name.MaxLength = 250;
+        var exercises = new List<Func<Target>>();
+        var items = new StackPanel(); panel.Children.Add(items);
+        void Add(Target? t) => Removable(items, exercises, group =>
         {
-            var day = Input(RowIn(box), "day", d?.Name, 280);
-            var exercises = new List<Func<Target>>();
-            var items = new StackPanel(); box.Children.Add(items);
-            void Add(Target? t) => Removable(items, exercises, group =>
+            var r = RowIn(group); var exercise = Exercise(r, t?.Name);
+            var count = Input(r, "count", t?.Count ?? 3, 65);
+            var reps = Input(r, "targetReps", t?.Max ?? t?.Min, 220);
+            return () =>
             {
-                var r = RowIn(group); var exercise = Exercise(r, t?.Name);
-                var count = Input(r, "count", t?.Count ?? 3, 65);
-                var reps = Input(r, "targetReps", t?.Max ?? t?.Min, 220);
-                return () =>
-                {
-                    var id = exercise();
-                    var sets = Integer(count, 100, true)!.Value;
-                    var n = Integer(reps, required: true);
-                    if (t != null && id == t.Name && n == (t.Max ?? t.Min))
-                        return t with { Count = sets };
-                    return new Target(id, sets, n, n, null, null, null);
-                };
-            });
-            if (d == null) Add(null); else foreach (var t in d.Items) Add(t);
-            box.Children.Add(Row(Btn("addEx", () => Add(null), true)));
-            return () => { Require(exercises.Count > 0, "empty"); return new Day(Required(day), exercises.Select(f => f()).ToList()); };
+                var id = exercise();
+                var sets = Integer(count, 100, true)!.Value;
+                var n = Integer(reps, required: true);
+                if (t != null && id == t.Name && n == (t.Max ?? t.Min))
+                    return t with { Count = sets };
+                return new Target(id, sets, n, n, null, null, null);
+            };
         });
-        if (old == null) AddDay(null); else foreach (var d in old.Days) AddDay(d);
-        panel.Children.Add(Row(Btn("addDay", () => AddDay(null), true)));
+        if (old == null) Add(null); else foreach (var t in old.Days[0].Items) Add(t);
+        panel.Children.Add(Row(Btn("addEx", () => Add(null), true)));
         return () =>
         {
-            Require(days.Count > 0, "empty");
-            var plan = new Plan(Required(name), days.Select(f => f()).ToList());
+            var title = Required(name);
+            Require(!P.Plans.Where((_, j) => j != i).Any(x => string.Equals(x.Name, title, StringComparison.OrdinalIgnoreCase)), "duplicatePlan");
+            Require(exercises.Count > 0, "empty");
+            var plan = new Plan(title, [new Day(title, exercises.Select(f => f()).ToList())])
+            { Id = old?.Id ?? Guid.NewGuid() };
             return () =>
             {
                 Remember(plan.Days.SelectMany(d => d.Items).Select(e => e.Name));

@@ -5,12 +5,25 @@ namespace GymAssistant;
 
 public record Person(string Name, int? Age, double? Height, double? Weight)
 {
+    public Dictionary<DayOfWeek, Guid> Week { get; init; } = [];
+    public Plan? Scheduled(DateTime date) =>
+        Week.TryGetValue(date.DayOfWeek, out var id) ? Plans.Find(plan => plan.Id == id) : null;
+
+    public void RemovePlan(int index)
+    {
+        foreach (var day in Week.Where(pair => pair.Value == Plans[index].Id).Select(pair => pair.Key).ToList())
+            Week.Remove(day);
+        Plans.RemoveAt(index);
+    }
     public List<Plan> Plans { get; init; } = [];
     public List<Session> History { get; init; } = [];
     public List<Measure> Measures { get; init; } = [];
     public List<string> Custom { get; init; } = [];
 }
-public record Plan(string Name, List<Day> Days);
+public record Plan(string Name, List<Day> Days)
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+}
 public record Day(string Name, List<Target> Items);
 public record Target(string Name, int Count, int? Min, int? Max, double? Kg, double? Seconds, double? Km);
 public record Effort(string Name, int? Reps, double? Kg, double? Seconds, double? Km);
@@ -40,13 +53,24 @@ public class Store(string folder)
         var data = JsonSerializer.Deserialize<Data>(json)!;
         foreach (var p in data.People)
         {
-            if (string.IsNullOrWhiteSpace(p.Name) || p.Custom.Any(string.IsNullOrWhiteSpace)
+            if (p.Week == null || string.IsNullOrWhiteSpace(p.Name) || p.Custom.Any(string.IsNullOrWhiteSpace)
                 || p.Plans.Any(a => string.IsNullOrWhiteSpace(a.Name) || a.Days.Count == 0 ||
                 a.Days.Any(d => string.IsNullOrWhiteSpace(d.Name) || d.Items.Count == 0 ||
                 d.Items.Any(i => string.IsNullOrWhiteSpace(i.Name) || i.Count is < 1 or > 100)))
                 || p.History.Any(s => string.IsNullOrWhiteSpace(s.Name) || s.Sets.Count == 0 ||
                 s.Sets.Any(e => string.IsNullOrWhiteSpace(e.Name))) || p.Measures.Any(m => m == null))
                 throw new InvalidDataException();
+            // Split legacy multi-day plans once. The original ID stays with the first day.
+            var expanded = new List<Plan>();
+            foreach (var plan in p.Plans)
+            {
+                if (plan.Days.Count == 1) expanded.Add(plan);
+                else foreach (var (i, day) in plan.Days.Index())
+                    expanded.Add(new Plan(plan.Name + " / " + day.Name, [day])
+                    { Id = i == 0 ? plan.Id : Guid.NewGuid() });
+            }
+            p.Plans.Clear();
+            p.Plans.AddRange(expanded);
         }
         return data;
     }

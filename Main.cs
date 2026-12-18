@@ -144,11 +144,11 @@ partial class MainWindow : Window
         Background = Ground; Foreground = Ink;
         var root = new DockPanel();
         var nav = new StackPanel { Margin = new(14, 23, 14, 15) };
-        var side = new Border { Width = 218, Background = Surface, Child = nav };
+        var side = new Border { Width = 244, Background = Surface, Child = nav };
         DockPanel.SetDock(side, Dock.Left); root.Children.Add(side);
         nav.Children.Add(Label("GymAssistant", 24, true));
         var who = Label(current?.Name ?? T("choose"), 14); who.Margin = new(6, 14, 5, 28); nav.Children.Add(who);
-        foreach (var (key, icon) in new[] { ("profiles", "\uE77B"), ("plans", "\uE8FD"), ("history", "\uE81C"), ("body", "\uE9D2"), ("settings", "\uE713") })
+        foreach (var (key, icon) in new[] { ("profiles", "\uE77B"), ("plans", "\uE8FD"), ("schedule", "\uE787"), ("diary", "\uE8A5"), ("history", "\uE81C"), ("body", "\uE9D2"), ("settings", "\uE713") })
         {
             if (current == null && key != "profiles" && key != "settings") continue;
             var b = Btn(key, () => Go(key), page == key);
@@ -170,7 +170,7 @@ partial class MainWindow : Window
                 content.Children.Add(Label(T("choose")));
                 content.Children.Add(Row(Btn("newPerson", () => Profile(-1), true)));
                 foreach (var (i, p) in data.People.Index())
-                    Card(content, Row(ButtonFor(p.Name, () => { current = p; Go("plans"); }, true),
+                    Card(content, Row(ButtonFor(p.Name, () => { current = p; selected = DateTime.Today; Go(p.Plans.Count == 0 ? "plans" : "diary"); }, true),
                         Btn("edit", () => Profile(i)), Btn("delete", () => Delete(p.Name, () =>
                         {
                             if (current == data.People[i]) current = null; data.People.RemoveAt(i);
@@ -183,6 +183,8 @@ partial class MainWindow : Window
                 Card(content, Label(T("storage"), 18, true), new TextBox { Text = Folder, IsReadOnly = true }, Label("gym.json   ·   gym.json.bak"));
                 break;
             case "plans": Plans(); break;
+            case "schedule": Schedule(); break;
+            case "diary": Diary(); break;
             default: Journal(); break;
         }
     }

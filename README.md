@@ -35,11 +35,12 @@ The standalone build may need internet access to download runtime packs during c
 
 1. The first launch is in Polish. Choose **Ustawienia** and **Zmień na angielski** for English. Language and theme apply to all profiles and persist after restart.
 2. Open **Profiles**, add a unique name and optionally enter age, height and weight. Click the person's name to open their plans. Return to Profiles to switch. Deleting a profile also removes its journal and plans.
-3. In **Training plans**, add a named plan and name each day. Choose an exercise or type a new one. Custom exercises appear in that profile's list after saving. Specify 1–100 sets and a single target rep count per set. Older ranges use their upper bound. Enter a rep goal when editing an older time-only plan. Edit, duplicate or delete a plan from its card.
-4. Click **Start** on a day or open **Free workout**. Enter actual reps and weight for each set under its exercise. Blank sets are skipped. Leave weight empty for bodyweight exercises. Check **Same weight for every set** to enter one weight per exercise. Add sets or exercises as needed. Expand **Time and distance** for cardio. Enter a difficulty from 1 to 10 and optional notes. Leave duration blank on a new workout to round elapsed time up to whole minutes, or enter 1–1440 minutes. Save before closing. Unfinished drafts are not persisted.
-5. **History** shows saved results, total minutes and distinct active dates. Edit or delete individual entries here. Changes to a plan do not rewrite past sessions.
-6. **Measurements** tracks dated weight, waist, hips and arm values separately from profile details. Enter at least one value. A chart appears for each metric with at least two visible readings. Hover over points for details.
-7. Both journals accept inclusive optional date bounds in YYYY-MM-DD format. Click **Apply** to update the view or **All dates** to clear the filter. Times use HH:mm. Decimal fields accept a comma or a period.
+3. In **Training plans**, create one named workout per plan. Add exercises and set the target number of sets and reps per set. Older multi-day plans are split into individual workouts on load. The upper end of an old rep range becomes the displayed goal.
+4. In **Schedule**, choose **Edit week**. Assign one workout or a rest day to each weekday and save. This repeating template applies to every week, including past dates. Renaming a plan keeps its assignments. Deleting a plan clears its assignments. Neither operation changes saved results.
+5. In **Workout diary**, select a calendar date. A workout name shows the current weekly schedule. A check mark means that at least one session was recorded. Choose **Log results** for the scheduled workout, **Other plan** for a substitution or **Free workout**. Enter actual reps and weight separately for each set or check **Same weight for every set** for one exercise. Blank sets are skipped. The date comes from the calendar. Enter the actual start time and duration for past workouts. Leaving duration blank uses elapsed time since opening the form, rounded up to whole minutes. Save before closing. Edit existing sessions below the selected date to avoid adding a duplicate.
+6. **History** shows saved results, total minutes and distinct active dates. Edit or delete individual entries here. Changes to a plan do not rewrite past sessions.
+7. **Measurements** tracks dated weight, waist, hips and arm values separately from profile details. Enter at least one value. A chart appears for each metric with at least two visible readings. Hover over points for details.
+8. History and Measurements accept inclusive optional date bounds in YYYY-MM-DD format. Click **Apply** to update the view or **All dates** to clear the filter. Times use HH:mm. Decimal fields accept a comma or a period.
 
 ## Data and recovery
 
@@ -54,6 +55,8 @@ Profiles organize records within a shared Windows login. Files are plain JSON an
 - Model.cs defines records, validation on load and file replacement.
 - Main.cs contains startup, navigation, theme and save handling.
 - Forms.cs builds the profile and plan editors and shared validation.
+- Schedule.cs implements the repeating weekly schedule and monthly workout diary.
+- ExerciseLog.cs handles individual and shared set weights.
 - Journal.cs implements sessions, measurements, filters and charts.
 - Strings.tsv contains the translation key, Polish text and English text separated by tabs. Built-in exercise IDs are translated at display time. User text is preserved.
 - Checks.cs runs isolated storage and WPF layout checks using synthetic records.
