@@ -2,6 +2,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework Condition="'$(OS)' == 'Windows_NT'">net11.0-windows</TargetFramework>
+    <UseWindowsForms Condition="'$(OS)' == 'Windows_NT'">true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
@@ -9,5 +11,11 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="web/dist/**/*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" Condition="'$(WebViewSdk)' == ''" />
+    <Reference Include="Microsoft.Web.WebView2.Core" HintPath="$(WebViewSdk)/Microsoft.Web.WebView2.Core.dll" Condition="'$(WebViewSdk)' != ''" />
+    <Reference Include="Microsoft.Web.WebView2.WinForms" HintPath="$(WebViewSdk)/Microsoft.Web.WebView2.WinForms.dll" Condition="'$(WebViewSdk)' != ''" />
+    <Content Include="$(WebViewSdk)/runtimes/win-x64/native/WebView2Loader.dll" Link="WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" Condition="'$(WebViewSdk)' != ''" />
   </ItemGroup>
 </Project>

@@ -23,6 +23,7 @@ public record Person(string Name, int? Age, double? Height, double? Weight)
 }
 public record Plan(string Name, List<Day> Days)
 {
+    public DateOnly? StartsOn { get; init; }
     public Dictionary<DateOnly, Day> Versions { get; init; } = [];
     public Guid Id { get; init; } = Guid.NewGuid();
 }
@@ -30,10 +31,15 @@ public record Day(string Name, List<Target> Items);
 public record Target(string Name, int Count, int? Min, int? Max, double? Kg, double? Seconds, double? Km);
 public record Effort(string Name, int? Reps, double? Kg, double? Seconds, double? Km)
 {
+    public int? TargetIndex { get; init; }
+    public int? SetIndex { get; init; }
     public List<string>? MuscleIds { get; init; }
 }
-public record Session(string Name, DateTime Start, int Minutes, int Rating, string Notes, List<Effort> Sets);
-public record Measure(DateTime Date, double? Kg, double? Waist, double? Hips, double? Arm, string Notes);
+public record Session(string Name, DateTime Start, int Minutes, int Rating, string Notes, List<Effort> Sets)
+{
+    public List<Target>? Targets { get; init; }
+}
+public record Measure(DateTime Date, double? Kg, double? Waist, double? Hips, double? Arm, string Notes, double? Thigh = null, double? Chest = null);
 public class Data
 {
     public int Version { get; set; } = 2;
@@ -123,7 +129,7 @@ public class Store(string folder)
         var today = DateOnly.FromDateTime(DateTime.Today);
         if (p.BirthDate > today || p.BirthDate <= today.AddYears(-131)
             || p.Weeks.Keys.Any(d => d == default)
-            || p.Plans.Any(plan => plan.Versions.Any(v => v.Key == default || string.IsNullOrWhiteSpace(v.Value.Name)
+            || p.Plans.Any(plan => plan.StartsOn < new DateOnly(1000,1,1) || plan.Versions.Any(v => v.Key == default || string.IsNullOrWhiteSpace(v.Value.Name)
                 || v.Value.Items.Count == 0 || v.Value.Items.Any(i => string.IsNullOrWhiteSpace(i.Name) || i.Count is < 1 or > 100)))
             || Invalid(p.Age,130) || Invalid(p.Height,300) || Invalid(p.Weight,1000)
             || p.Plans.Select(x=>x.Id).Distinct().Count()!=p.Plans.Count
@@ -133,10 +139,16 @@ public class Store(string folder)
                 || Invalid(x.Seconds) || Invalid(x.Km) || x.Kg < 0 || x.Min > x.Max
                 || (x.Min==null && x.Max==null && x.Seconds==null && x.Km==null))
             || p.History.Any(s=>s.Start==default || s.Rating is <1 or >10 || s.Minutes is <1 or >1440
+                || (s.Targets is { } targets && (targets.Any(t=>string.IsNullOrWhiteSpace(t.Name) || t.Count is <1 or >100)
+                    || s.Sets.Select(e=>(e.TargetIndex,e.SetIndex)).Distinct().Count()!=s.Sets.Count
+                    || s.Sets.Any(e=>e.TargetIndex is not int j || j<0 || j>=targets.Count
+                        || e.SetIndex is not int k || k<0 || k>=targets[j].Count || e.Name!=targets[j].Name
+                        || (targets[j].Seconds!=null ? e.Seconds==null || e.Reps!=null : e.Reps==null || e.Seconds!=null))))
                 || s.Sets.Any(x=>Invalid(x.Reps,100000) || Invalid(x.Seconds) || Invalid(x.Km)
                 || x.Kg is <0 or >1000000 || (x.Reps==null && x.Seconds==null && x.Km==null)))
             || p.Measures.Any(x=>x.Date==default || Invalid(x.Kg,1000) || Invalid(x.Waist)
-                || Invalid(x.Hips) || Invalid(x.Arm) || (x.Kg??x.Waist??x.Hips??x.Arm)==null))
+                || Invalid(x.Hips) || Invalid(x.Arm) || Invalid(x.Thigh) || Invalid(x.Chest)
+                || (x.Kg??x.Waist??x.Hips??x.Arm??x.Thigh??x.Chest)==null))
             throw new InvalidDataException();
     }
     public void Save(Data data, bool recovery = false)

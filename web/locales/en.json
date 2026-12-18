@@ -193,5 +193,12 @@
   "noActivity": "No workouts logged this week.",
   "unmapped": "No groups assigned",
   "otherStats": "Other statistics",
-  "notTrained": "Untrained groups"
+  "notTrained": "Untrained groups",
+  "planStart": "Plan start date",
+  "saveStart": "Save start date",
+  "startHint": "The plan stays off the calendar before this date. Clear the field to remove the restriction.",
+  "noStart": "No start date",
+  "versionFrom": "New version from",
+  "thigh": "Thigh (cm)",
+  "chestSize": "Chest (cm)"
 }

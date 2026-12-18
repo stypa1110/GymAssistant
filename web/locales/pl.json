@@ -154,7 +154,7 @@
   "effective": "Obowiązuje od",
   "newVersion": "Zmień od daty",
   "versions": "Wersje",
-  "versionHint": "Zmiana obowiązuje od wybranego dnia do kolejnej wersji. Wcześniejsze dni i zapisane wyniki pozostają bez zmian.",
+  "versionHint": "Zmiana wersji zachowuje wcześniejszy plan do wybranego dnia. Zapisane wyniki pozostają bez zmian.",
   "deleteVersion": "Usuń wersję",
   "confirmVersion": "Usunąć tę wersję? Ponownie zacznie obowiązywać poprzednia wersja.",
   "existingVersion": "Wersja z tą datą już istnieje. Wybierz ją z listy, aby ją edytować.",
@@ -193,5 +193,12 @@
   "noActivity": "W tym tygodniu nie zapisano treningów.",
   "unmapped": "Bez przypisanych partii",
   "otherStats": "Pozostałe statystyki",
-  "notTrained": "Partie bez treningu"
+  "notTrained": "Partie bez treningu",
+  "planStart": "Data rozpoczęcia planu",
+  "saveStart": "Zapisz datę startu",
+  "startHint": "Przed tą datą plan nie pojawi się w kalendarzu. Wyczyść pole, aby usunąć ograniczenie.",
+  "noStart": "Bez daty początkowej",
+  "versionFrom": "Nowa wersja od",
+  "thigh": "Udo (cm)",
+  "chestSize": "Klatka piersiowa (cm)"
 }

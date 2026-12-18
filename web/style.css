@@ -129,3 +129,6 @@ header select{border-radius:14px;padding:10px 24px 10px 15px}
 .frequency b{text-align:right;color:var(--a)}
 .muscleWeek summary{cursor:pointer;color:var(--soft);margin-top:14px}
 .muscleWeek .row label{max-width:210px;margin:0}
+.startForm .row{margin:8px 0}
+.startForm label{max-width:245px;margin:0}
+.startForm small{display:block}

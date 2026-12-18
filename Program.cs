@@ -11,12 +11,6 @@ var folder = Environment.GetEnvironmentVariable("GYM_HOME") ?? Path.Combine(
 var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pl" ? "pl" : "en";
 Directory.CreateDirectory(folder);
 var link = Path.Combine(folder,"instance.txt");
-void Open(string url)
-{
-    if (args.Contains("--silent")) return;
-    try { Process.Start(new ProcessStartInfo(url){UseShellExecute=true}); }
-    catch (System.ComponentModel.Win32Exception) { /* instance.txt also contains the address. */ }
-}
 FileStream lease;
 try { lease = File.Open(link+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None); }
 catch (IOException)
@@ -26,10 +20,16 @@ catch (IOException)
         Thread.Sleep(150);
         try {
             var url = File.ReadAllText(link);
-            if(Uri.TryCreate(url,UriKind.Absolute,out var uri) && uri.Host=="127.0.0.1" && uri.Scheme=="http")
+            if(Uri.TryCreate(url,UriKind.Absolute,out var uri) && uri.Host=="127.0.0.1" && uri.Scheme=="http" && uri.UserInfo=="" && uri.PathAndQuery=="/")
             {
                 using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(1) };
-                if(await client.GetStringAsync(url+"/ping")=="GymAssistant"){ Open(url); return; }
+                if(await client.GetStringAsync(url+"/ping")=="GymAssistant"){
+                    if (args.Contains("--silent")) return;
+                    client.DefaultRequestHeaders.Add("X-Gym","1");
+                    using var response=await client.PostAsync(url+"/api/activate"+(args.Contains("--browser")?"?browser=1":""),null);
+                    if(!response.IsSuccessStatusCode)continue;
+                    return;
+                }
             }
         } catch(Exception e) when(e is IOException or HttpRequestException or TaskCanceledException) {}
     }
@@ -59,6 +59,8 @@ app.Use(async (ctx,next)=>{
     await next();
 });
 IResult State()=>Results.Json(new {data,revision,language,folder});
+AppWindow? window=null;
+app.MapPost("/api/activate",(HttpRequest request)=>{window?.Show(request.Query["browser"]=="1");return Results.Ok();});
 app.MapGet("/ping",()=>"GymAssistant");
 app.MapGet("/api/state",()=>{ lock(gate) return State(); });
 app.MapPost("/api/quit",()=>{
@@ -93,7 +95,8 @@ app.MapGet("/{**path}",(string? path)=>{
 });
 await app.StartAsync();
 address=app.Urls.Single();
+var desktop=new AppWindow(folder,address,args.Contains("--silent"),args.Contains("--browser"));
+window=desktop;
 File.WriteAllText(link,address);
-Open(address);
+desktop.Start(app.Lifetime);
 await app.WaitForShutdownAsync();
-
