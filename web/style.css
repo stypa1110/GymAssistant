@@ -49,3 +49,4 @@ footer{position:sticky;bottom:0;background:var(--card);justify-content:flex-end;
 output:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:12px 24px;z-index:50;pointer-events:none}
 @media(max-width:850px){aside{position:static;width:100%;padding:10px}aside h2{margin-bottom:10px}nav{display:flex;overflow:auto}nav a{white-space:nowrap;width:auto;padding:10px}main{margin:0!important;padding:12px}.calendar button small{display:none}.calendar button{height:44px}.calendar{gap:2px}.modal{padding:10px 12px 0}header{margin:0}header select{max-width:160px}}
 @media(prefers-reduced-motion:no-preference){.modal{animation:appear .18s ease-out}@keyframes appear{from{opacity:0;transform:translateY(12px)}}}
+.menu{display:none}@media(max-width:850px){.menu{display:inline-flex;float:right}nav.collapsed{display:none}aside h2{min-height:40px}}

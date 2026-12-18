@@ -13,7 +13,9 @@ Directory.CreateDirectory(folder);
 var link = Path.Combine(folder,"instance.txt");
 void Open(string url)
 {
-    if (!args.Contains("--silent")) Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
+    if (args.Contains("--silent")) return;
+    try { Process.Start(new ProcessStartInfo(url){UseShellExecute=true}); }
+    catch (System.ComponentModel.Win32Exception) { /* instance.txt also contains the address. */ }
 }
 FileStream lease;
 try { lease = File.Open(link+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None); }
@@ -94,3 +96,4 @@ address=app.Urls.Single();
 File.WriteAllText(link,address);
 Open(address);
 await app.WaitForShutdownAsync();
+

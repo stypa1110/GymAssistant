@@ -121,5 +121,6 @@
   "perWeek": "Workouts per week",
   "perMonth": "Workouts per month",
   "stop": "Stop the local server?",
-  "legend": "✓ Logged results · Dot indicates a plan"
+  "legend": "✓ Logged results · Dot indicates a plan",
+  "menu": "Menu"
 }

@@ -25,7 +25,7 @@ function metrics(sets:Row[]){
 }
 export async function boot(ui:UI){
  let state:Row={},data:Row,p:Row,index=-1,lang='en',page='profiles',selected=iso()
- let from='',to='',query='',filter='',exercise='',draft:Row|null=null,busy=false,timer=0
+ let rangeVersion=0,collapsed=false,from='',to='',query='',filter='',exercise='',draft:Row|null=null,busy=false,timer=0
  const t=(key:string)=>ui.translate(lang,key)
  const fmt=(n:number)=>n.toLocaleString(lang,{maximumFractionDigits:3})
  const date=(s:string,opts:Intl.DateTimeFormatOptions={dateStyle:'medium'})=>at(s).toLocaleDateString(lang,opts)
@@ -270,15 +270,15 @@ export async function boot(ui:UI){
   const rows=historyList().filter(x=>within(x.Start)),measures:Row[]=[...p.Measures].filter(x=>within(x.Date)).sort((a,b)=>b.Date.localeCompare(a.Date))
   const names=unique(historyList().map(x=>x.Name))
   const criteria={from,to,query}
-  return <><form className="card row" onSubmit={e=>{
+  return <><form key={rangeVersion} className="card row" onSubmit={e=>{
    e.preventDefault()
    if(criteria.from&&criteria.to&&criteria.from>criteria.to)return notify('range')
    from=criteria.from;to=criteria.to;query=criteria.query;draw()
   }}>
-   {['from','to'].map(k=><label key={k}>{t(k)}<input type="date" value={(criteria as Row)[k]} onChange={e=>{(criteria as Row)[k]=e.currentTarget.value;if(k==="from")from=e.currentTarget.value;else to=e.currentTarget.value;draw()}}/></label>)}
+   {['from','to'].map(k=><label key={k}>{t(k)}<input type="date" defaultValue={(criteria as Row)[k]} onInput={e=>{(criteria as Row)[k]=e.currentTarget.value}}/></label>)}
    {page==='history'&&<><label>{t('search')}<input defaultValue={query} key={query} onInput={e=>criteria.query=e.currentTarget.value}/></label>
    {pick('plans',filter,['',...names],v=>{filter=v;draw()},v=>v||t('all'))}</>}
-   <button>{t('apply')}</button>{btn('reset',()=>{reset();draw()})}
+   <button>{t('apply')}</button>{btn('reset',()=>{rangeVersion++;reset();draw()})}
   </form>
   {page==='history'?sessions(rows.filter(x=>(!filter||filter===x.Name)&&[x.Name,x.Notes,...x.Sets.map((s:Row)=>show(s.Name))].join(' ').toLowerCase().includes(query.toLowerCase()))):
    page==='progress'?progress(rows):<>
@@ -312,7 +312,7 @@ export async function boot(ui:UI){
   async function replace(action:string,file?:File){
    if(!confirm(t('replace')))return
    try{
-    const value=file?JSON.parse(await file.text()):{}
+    const value=file?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):{}
     if(await request(action,value)){index=-1;reset();go('profiles');draw()}
    }catch{notify('bad')}
   }
@@ -358,7 +358,7 @@ export async function boot(ui:UI){
   p=data?.People[index]
   if(!data)page='settings'
   else if(!p&&page!=='settings')page='profiles'
-  ui.render(<><aside><h2><i>G</i> GymAssistant</h2><nav>{pages.map((k,i)=>p||i>=7?ui.nav(i,k,t(k),page===k):null)}</nav></aside>
+  ui.render(<><aside><h2><i>G</i> GymAssistant <button className="menu" aria-label={t('menu')} aria-expanded={!collapsed} onClick={()=>{collapsed=!collapsed;draw()}}>☰</button></h2><nav className={collapsed?'collapsed':''}>{pages.map((k,i)=>p||i>=7?ui.nav(i,k,t(k),page===k):null)}</nav></aside>
    <main className="min-w-0"><header><h2>{t(page)}</h2>{p&&pick('profiles',String(index),data.People.map((_:Row,i:number)=>String(i)),v=>{index=Number(v);reset();draw()},v=>data.People[Number(v)].Name)}</header>
     <div key={page+index}>{content()}</div></main>{draft&&editor()}</>)
  }

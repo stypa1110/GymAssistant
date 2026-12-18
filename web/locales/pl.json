@@ -121,5 +121,6 @@
   "perWeek": "Treningi na tydzień",
   "perMonth": "Treningi na miesiąc",
   "stop": "Zatrzymać serwer lokalny?",
-  "legend": "✓ Zapisane wyniki · Kropka oznacza plan"
+  "legend": "✓ Zapisane wyniki · Kropka oznacza plan",
+  "menu": "Menu"
 }
