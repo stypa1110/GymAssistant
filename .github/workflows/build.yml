@@ -8,14 +8,7 @@ permissions:
   contents: read
 jobs:
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: windows-latest, rid: win-x64}
-          - {os: macos-latest, rid: osx-x64}
-          - {os: macos-latest, rid: osx-arm64}
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -29,8 +22,7 @@ jobs:
       - run: npm run build
         working-directory: web
       - run: dotnet build -c Release
-      - if: runner.os == 'Windows'
-        run: |
+      - run: |
           dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/win
           Compress-Archive artifacts/win/GymAssistant.exe artifacts/GymAssistant-Windows-x64.zip
           $env:NODE_PATH="$PWD/web/node_modules"
@@ -38,11 +30,9 @@ jobs:
           npx playwright install chromium
           Pop-Location
           node tests/browser.cjs artifacts/win/GymAssistant.exe
-      - if: runner.os == 'macOS'
-        run: bash scripts/mac.sh ${{ matrix.rid }}
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.rid }}
+          name: win-x64
           path: artifacts/*.zip
           if-no-files-found: error
   release:

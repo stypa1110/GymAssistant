@@ -1,27 +1,35 @@
 # GymAssistant
 
-A private, offline workout planner and training journal for Windows x64 and macOS (Intel and Apple Silicon). The app runs an ASP.NET Core server on IPv4 loopback and opens your default browser. No account, external service, database server or internet connection is needed at runtime.
+A private, offline workout planner and training journal for Windows x64, with optional manual macOS builds. The app runs an ASP.NET Core server on IPv4 loopback and opens your default browser. No account, external service, database server or internet connection is needed at runtime.
 
-The original Windows desktop version is preserved on `legacy/wpf`. Development takes place on `feature/web-migration`. The automated release workflow targets a React build. Local offline builds can use the separate DOM renderer described below.
+The original Windows desktop version is preserved on `legacy/wpf`. The web app is on `main`. The automated release workflow targets a React build. Local offline builds can use the separate DOM renderer described below.
 
 ## Run
 
 * **Windows** — On a 64-bit Windows PC, extract GymAssistant-Windows-x64.zip and double-click GymAssistant.exe.
-* **macOS** — Choose the Intel or AppleSilicon archive for your Mac, unzip and move GymAssistant.app to Applications. Open it in Finder. Local bundles use an ad-hoc signature and have no Apple notarization. Gatekeeper may block downloaded builds. Only approve a build you trust in System Settings → Privacy & Security. No paid developer credentials are included.
+* **macOS (manual, unverified)** — Build the appropriate archive using the instructions below, unzip and move GymAssistant.app to Applications. Open it in Finder. Local bundles use an ad-hoc signature and have no Apple notarization. Gatekeeper may block downloaded builds. Only approve a build you trust in System Settings → Privacy & Security. No paid developer credentials are included.
 * Use a current browser with JavaScript enabled. The packaged builds include .NET 11. No developer tools are needed. The OS chooses a free local port at startup. Running the application again reopens the existing server. If no tab opens, check instance.txt in the data folder while the app runs.
 * Closing a tab leaves the server running. Save your changes and use **Settings → Quit application** to exit.
 
 ## Training workflow
 
 1. Choose or create a profile. Only the name is required. Use the profile selector to switch between independent plans, custom exercises, schedules, measurements and workout histories. Deleting a profile deletes its records.
-2. **Dashboard** shows today's schedule, next workout, weekly and monthly counts, total minutes, latest weight and recent sessions.
-3. **Training plans** stores templates. Select or type each exercise, choose a set count and a rep goal. Check **Timed exercise** to use seconds. Use the arrows or drag rows to reorder. Duplicate a plan to create a variation.
+2. **Dashboard** shows today's schedule, next workout, weekly and monthly counts, total minutes, latest weight and recent sessions. Select a weekday on the dashboard to open that date in the diary.
+3. **Training plans** stores templates. Use **Choose from library** or type an exercise name. Set the number of sets and the target per set. Check **Timed exercise** to use seconds. Use the arrows or drag rows to reorder. Duplicate a plan to create a variation.
 4. **Schedule** repeats every Monday through Sunday. Each selection saves immediately. Choose a rest day to clear an assignment. A renamed plan keeps its assignments. Deleting a plan clears them. Neither changes logged sessions.
 5. In **Workout diary**, select a calendar date, then log the scheduled plan, a different plan or a free workout. Enter a name for free workouts. Record actual reps or seconds. Leave incomplete sets blank. Optional load accepts decimals with a comma or period. Use shared load per exercise or enter individual weights. Add sets, distance, notes and difficulty as needed. Empty duration uses elapsed minutes since opening the editor. Save before closing.
 6. **History** lets you search, filter and edit past sessions. Use Edit to correct a record. Logging another session adds a new record. Date bounds are inclusive.
 7. **Progress** charts workouts by week and month and results by exercise. Volume sums actual reps multiplied by external load. Body weight is excluded. Regularity counts weeks with activity as a percentage of calendar weeks in the selected span, defaulting to the first and last session.
 8. **Measurements** accepts any combination of weight, waist, hips or arm circumference. Review chart points and changes from the previous available value.
 9. **Settings** follows the OS interface language (Polish, otherwise English) and system theme by default. Choose an explicit language or light/dark theme for all profiles. User text is preserved.
+
+## Exercise library
+
+Open **Exercise library** in the sidebar. Search by name, use **Add exercise** to create an entry, or select **Edit** beside a name. Leave **Timed exercise** unchecked for repetitions. Check it for seconds. A forearm plank, for example, uses seconds.
+
+Each profile has a separate library. The first time an older journal is opened, the app reads exercise names and units from its plans, past sessions and custom names, then fills in missing defaults. The library is persisted on the next save. New profiles start with strength, bodyweight and cardio exercises. Built-in labels follow the interface language. Custom names keep their original spelling.
+
+Choosing a library entry sets the default unit for a new plan row or empty workout row. You can override it for that row. Saving a plan adds unknown exercises to that profile's library with the chosen unit. Cancelling leaves the library unchanged. Editing a library entry never rewrites existing plans or historical results. Edit a plan explicitly to change its saved targets.
 
 ## Storage, recovery and migration
 
@@ -55,9 +63,9 @@ $env:NODE_PATH="$PWD/web/node_modules"
 node tests/browser.cjs artifacts/win/GymAssistant.exe
 ```
 
-The test launches Chrome locally. On CI install Playwright Chromium in web instead. The test overrides GYM_HOME with a disposable synthetic journal, checks migration, API rejection, concurrent writes, recovery, profiles, plans, tracking, statistics, themes and restart, and captures screenshots under artifacts. Never point tests at a personal journal.
+The test launches Chrome locally. On CI install Playwright Chromium in web instead. The test overrides GYM_HOME with a disposable synthetic journal, checks migration, API rejection, concurrent writes, recovery, profiles, exercise library defaults, editing, automatic additions, plans, tracking, statistics, themes and restart, and captures screenshots under artifacts. Never point tests at a personal journal.
 
-On macOS run `bash scripts/mac.sh osx-arm64` and `bash scripts/mac.sh osx-x64` after building the frontend. Archives appear in artifacts. GitHub Actions builds all three packages on pushes to main or the migration branch and on manual runs. A pushed v-prefixed tag publishes ZIPs to GitHub Releases after successful jobs.
+On macOS run `bash scripts/mac.sh osx-arm64` and `bash scripts/mac.sh osx-x64` after building the frontend. Archives appear in artifacts. GitHub Actions builds and tests Windows x64 only. Pushes to main or the migration branch and manual runs produce a Windows ZIP. A v-prefixed tag publishes the Windows ZIP to GitHub Releases after the checks pass. No macOS runner is used.
 
 ## Source map
 

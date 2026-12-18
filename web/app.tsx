@@ -8,10 +8,25 @@ type UI={
  modal:(title:string,body:React.ReactNode,close:()=>void)=>React.ReactNode
  chart:(rows:{date:string,value:number}[],label:string)=>React.ReactNode
 }
-const pages='home plans schedule diary history progress body profiles settings'.split(' ')
+const marks:Record<string,string>={
+ week:'M2 12h5l3-9 4 18 3-9h5',
+ month:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 15h2 M14 15h2',
+ duration:'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18 M12 7v5l4 2',
+ weight:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2 M7 9q5-4 10 0 M12 12l2-4',
+ trend:'M3 17l6-6 4 4 8-9 M15 6h6v6'
+}
+function mark(key:string){
+ return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={marks[key]||marks.trend}/></svg>
+}
+function barbell(){
+ return <div className="art" aria-hidden="true"><div className="bell">
+  <span/><b/><b/><b/><b/>
+ </div></div>
+}
+const pages='home plans library schedule diary history progress body profiles settings'.split(' ')
 const days='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ')
 const fields={Kg:'weight',Waist:'waist',Hips:'hips',Arm:'arm'}
-const builtins='squat bench dead row curl press pull push plank run bike walk'.split(' ')
+const builtins='squat bench dead row curl press pull push plank run bike walk floorPress barRow goblet barCurl lateral forearm grip romanian dbPress oneRow reverseLunge reverseFly classicPush deadBug sumo shrug hammer closePush crunch'.split(' ')
 const pad=(n:number)=>String(n).padStart(2,'0')
 const iso=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
 const at=(s:string)=>new Date(s.slice(0,10)+'T12:00')
@@ -25,12 +40,44 @@ function metrics(sets:Row[]){
 }
 export async function boot(ui:UI){
  let state:Row={},data:Row,p:Row,index=-1,lang='en',page='profiles',selected=iso()
+ let pendingDay=""
  let rangeVersion=0,collapsed=false,from='',to='',query='',filter='',exercise='',draft:Row|null=null,busy=false,timer=0
  const t=(key:string)=>ui.translate(lang,key)
  const fmt=(n:number)=>n.toLocaleString(lang,{maximumFractionDigits:3})
  const date=(s:string,opts:Intl.DateTimeFormatOptions={dateStyle:'medium'})=>at(s).toLocaleDateString(lang,opts)
  const show=(n:string)=>n.startsWith('@')&&builtins.includes(n.slice(1))?t(n.slice(1)):n.replace(/^~/,'')
- const encode=(n:string)=>builtins.map(k=>'@'+k).find(k=>show(k)===n.trim())||'~'+n.trim()
+ const normalized=(name:string)=>name.trim().replace(/\s+/g,' ').toLowerCase().replace(/^wznosy hantlii bokiem$/,'wznosy hantli bokiem')
+ const lookup=(person:Row,label:string)=>person.Exercises.find((e:Row)=>normalized(show(e.Name))===normalized(label))
+ const encode=(n:string)=>lookup(p,n)?.Name||'~'+n.trim()
+ function initialize(person:Row){
+  if(person.Exercises!=null)return
+  person.Exercises=[]
+  const names=new Set<string>()
+  function add(Name:string,Timed:boolean){
+   const key=normalized(show(Name))
+   if(names.has(key))return
+   names.add(key)
+   person.Exercises.push({Name,Timed})
+  }
+  for(const plan of person.Plans)for(const day of plan.Days)for(const x of day.Items)
+   add(x.Name,x.Seconds!=null)
+  for(const session of person.History)for(const x of session.Sets)
+   add(x.Name,x.Seconds!=null&&x.Reps==null)
+  for(const n of person.Custom)add('~'+n,false)
+  for(const k of builtins){
+   if(['en','pl'].some(l=>names.has(normalized(ui.translate(l,k)))))continue
+   add('@'+k,['plank','forearm','run','bike','walk'].includes(k))
+  }
+ }
+ function selectExercise(x:Row,label:string){
+  const found=lookup(p,label)
+  x.label=label
+  draft!.dirty=true
+  if(!found || x.rows?.some((r:Row)=>r.Reps||r.Seconds||r.Km))return false
+  const changed=x.timed!==found.Timed
+  x.timed=found.Timed
+  return changed
+ }
  const schedule=(d:Date)=>p.Plans.find((x:Row)=>x.Id===p.Week[days[d.getDay()]])
  function notify(k:string){
   const el=document.querySelector('output')!
@@ -46,6 +93,7 @@ export async function boot(ui:UI){
    if(action==='quit'){document.body.textContent=t('closed');return true}
    state=await r.json();data=state.data
    lang=data?.Language && data.Language!=='auto'?data.Language:state.language
+   data?.People.forEach(initialize)
    document.documentElement.lang=lang
    document.documentElement.dataset.theme=data?.Theme||'auto'
    if(value!==undefined)notify('saved')
@@ -64,7 +112,9 @@ export async function boot(ui:UI){
  window.onhashchange=()=>{
   if(draft&&!close()){history.replaceState(null,'','#/'+page);return}
   const k=location.hash.slice(2)
-  page=pages.includes(k)?k:'profiles';reset();draw();window.scrollTo(0,0)
+  page=pages.includes(k)?k:'profiles';reset()
+  if(page==='diary'&&pendingDay)selected=pendingDay
+  pendingDay='';draw();window.scrollTo(0,0)
  }
  const btn=(key:string,fn:()=>unknown,cls='')=><button type="button" className={cls} onClick={fn}>{t(key)}</button>
  const empty=(key='none')=><p className="card">{t(key)}</p>
@@ -77,6 +127,12 @@ export async function boot(ui:UI){
    inputMode={numeric?'decimal':undefined} value={o[k]??''} onChange={e=>{
     const el=e.currentTarget,v=el.value
     o[k]=v;draft!.dirty=true
+    if(label==='exercise'&&selectExercise(o,v)&&!ui.live){
+     const n=Array.from(document.querySelectorAll('input[list="names"]')).indexOf(el)
+     draw()
+     document.querySelectorAll<HTMLInputElement>('input[list="names"]')[n]?.focus()
+     return
+    }
     if(numeric){
      const n=Number(v.replace(',','.'))
      const ok=(type==='int'?/^\d+$/:/^\d+([.,]\d+)?$/).test(v)&&n<=max&&(type==='load'||n>0)
@@ -94,9 +150,10 @@ export async function boot(ui:UI){
  function edit(kind:string,i=-1,plan?:Row){
   const target=kind==='People'?data:p
   const old=structuredClone(target[kind]?.[i])
-  const base={People:{Plans:[],Week:{},Measures:[],Custom:[],History:[]},Plans:{Id:crypto.randomUUID()},
+  const base={Exercises:{Name:'',Timed:false},People:{Plans:[],Week:{},Measures:[],Custom:[],History:[]},Plans:{Id:crypto.randomUUID()},
    Measures:{Date:iso()},History:{Name:plan?.Name||'',Rating:5}}[kind]
   const obj=old||base
+  if(kind==='Exercises')obj.Name=show(obj.Name)
   if(kind==='Measures')obj.Date=obj.Date.slice(0,10)
   let items:Row[]=[]
   if(kind==='Plans'){
@@ -119,6 +176,10 @@ export async function boot(ui:UI){
   draw()
  }
  function remember(person:Row,items:Row[]){
+  for(const x of items){
+   if(!lookup(person,show(x.Name)))
+    person.Exercises.push({Name:x.Name,Timed:x.Seconds!=null&&x.Reps==null})
+  }
   person.Custom=unique([...person.Custom,...items.filter(x=>x.Name.startsWith('~')).map(x=>x.Name.slice(1))])
  }
  async function save(){
@@ -128,6 +189,12 @@ export async function boot(ui:UI){
   let entry:Row={...obj,Name:obj.Name?.trim(),Notes:obj.Notes||''}
   if(kind!=='Measures'&&!entry.Name)return notify('bad')
   if(['Plans','People'].includes(kind)&&list.some((x:Row,j:number)=>i!==j&&x.Name.toLowerCase()===entry.Name.toLowerCase()))return notify('duplicate')
+  if(kind==='Exercises'){
+   if(list.some((x:Row,j:number)=>i!==j&&normalized(show(x.Name))===normalized(entry.Name)))return notify('duplicate')
+   const original=list[i]?.Name
+   entry={Name:original&&show(original)===entry.Name?original:'~'+entry.Name,Timed:!!obj.Timed}
+  }
+  if(kind==='People')initialize(entry)
   if(kind==='People')for(const k of ['Age','Weight','Height'])entry[k]=num(obj[k])
   if(kind==='Measures'){
    entry.Date=obj.Date+'T00:00:00'
@@ -167,18 +234,22 @@ export async function boot(ui:UI){
   const log=kind==='History',plan=kind==='Plans'
   const mutate=(fn:()=>void)=>{fn();draft!.dirty=true;draw()}
   const move=(a:number,b:number)=>mutate(()=>items.splice(b,0,items.splice(a,1)[0]))
-  const title=i>=0?'edit':({People:'newPerson',Plans:'addPlan',Measures:'addMeasure',History:'start'} as Row)[kind]
+  const title=i>=0?'edit':({Exercises:'addEx',People:'newPerson',Plans:'addPlan',Measures:'addMeasure',History:'start'} as Row)[kind]
   return ui.modal(t(title),<form onSubmit={e=>{e.preventDefault();save()}}>
    {kind!=='Measures'&&input(obj,'Name','name','text',true)}
+   {kind==='Exercises'&&<>{check(obj,'Timed','timed')}<p>{t('libraryHint')}</p></>}
    {kind==='People'&&<div className="row">{input(obj,'Age','age','int',false,130)}{input(obj,'Height','height','decimal',false,300)}{input(obj,'Weight','weight','decimal',false,1000)}</div>}
    {(log||kind==='Measures')&&<div className="row">{input(obj,'Date','day','date',true)}
     {log&&<>{input(obj,'Time','time','time',true)}{input(obj,'Minutes','minutes','int',false,1440)}{input(obj,'Rating','rating','int',true,10)}</>}</div>}
    {kind==='Measures'&&<div className="row">{Object.entries(fields).map(([k,l])=><div key={k}>{input(obj,k,l,'decimal',false,k==='Kg'?1000:1000000)}</div>)}</div>}
    {(plan||log)&&<>
-    <p>{t('hint')} {log&&t('mark')} {log&&t('clock')}</p>
-    <datalist id="names">{unique([...builtins.map(t),...p.Custom]).map(x=><option key={x} value={x}/>)}</datalist>
+    <p>{t('hint')} {plan&&t('autoAdd')} {log&&t('mark')} {log&&t('clock')}</p>
+    <datalist id="names">{libraryNames().map(x=><option key={x} value={x}/>)}</datalist>
     {items.map((x:Row,j:number)=><section className="block" key={j} draggable={plan}
      onDragStart={()=>drag=j} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(plan)move(drag,j)}}>
+     {pick('fromLibrary','',['',...libraryNames()],value=>{
+      if(value){selectExercise(x,value);draw()}
+     },v=>v||'—')}
      <div className="row">{input(x,'label','exercise','text',true)}
       {plan&&<>{input(x,'Count','count','int',true,100)}{input(x,'goal',x.timed?'sec':'reps',x.timed?'decimal':'int',true,x.timed?1000000:100000)}
        {j>0&&<button type="button" aria-label={t('up')} onClick={()=>move(j,j-1)}>↑</button>}
@@ -234,7 +305,7 @@ export async function boot(ui:UI){
    <div className="calendar">{Array.from({length:7},(_,i)=><small key={i}>{date(iso(offset(monday(first),i)),{weekday:'short'})}</small>)}
    {Array.from({length:42},(_,i)=>{
     const d=offset(monday(first),i),s=iso(d),name=schedule(d)?.Name
-    return <button key={i} title={name||t('rest')} className={[s===selected?'selected':'',s===iso()?'today':'',d.getMonth()!==month?'dim':''].join(' ')}
+    return <button key={i} title={name||t('rest')} className={[s===selected?'selected':'',name?'assigned':'',s===iso()?'today':'',d.getMonth()!==month?'dim':''].join(' ')}
      onClick={()=>{selected=s;draw()}}>{d.getDate()} {name&&'•'}{p.History.some((x:Row)=>x.Start.startsWith(s))&&'✓'}<small>{name}</small></button>
    })}</div><small>{t('legend')}</small>
   </section>
@@ -251,14 +322,26 @@ export async function boot(ui:UI){
     <span>{[['Reps','reps'],['Kg','kg'],['Seconds','sec'],['Km','km']].filter(([k])=>r[k]!=null).map(([k,l])=>t(l)+' '+fmt(r[k])).join(' · ')}</span></div>)}
    <p>{x.Notes}</p>{actions('History',x)}</div>):empty()
  }
- const stats=(values:Row)=><div className="tiles">{Object.entries(values).map(([k,v])=><section className="card" key={k}><small>{t(k)}</small><strong>{typeof v==='number'?fmt(v):v}</strong></section>)}</div>
+ const stats=(values:Row)=><div className="tiles">{Object.entries(values).map(([k,v])=><section className="card" key={k}><i>{mark(({total:'week',active:'month',sec:'duration',max:'weight'} as Row)[k]||k)}</i><small>{t(k)}</small><strong>{typeof v==='number'?fmt(v):v}</strong></section>)}</div>
  function home(){
   const today=new Date(),rows=historyList(),upcoming=Array.from({length:7},(_,i)=>offset(today,i+1)).find(d=>schedule(d))
   const weight=[...p.Measures].sort((a,b)=>b.Date.localeCompare(a.Date)).find(x=>x.Kg)?.Kg
-  return <><section className="hero card"><small>{date(iso(),{dateStyle:'full'})}</small><h1>{schedule(today)?.Name||t('rest')}</h1>
+  return <><section className="hero card">{barbell()}<small>{date(iso(),{dateStyle:'full'})}</small><h1>{schedule(today)?.Name||t('rest')}</h1>
    <p>{t('next')} · {upcoming?date(iso(upcoming))+' / '+schedule(upcoming).Name:'—'}</p>
    <div className="row">{btn('diary',()=>go('diary'),'primary')}{btn('addMeasure',()=>edit('Measures'))}</div></section>
    {stats({week:rows.filter(x=>iso(monday(at(x.Start)))===iso(monday(today))).length,month:rows.filter(x=>x.Start.startsWith(iso().slice(0,7))).length,duration:sum(rows,'Minutes'),weight:weight??'—'})}
+   <section className="strip card">
+    <div className="stripTitle"><h3>{t('schedule')}</h3><button onClick={()=>go('schedule')}>{t('edit')} →</button></div>
+    <div className="week">{Array.from({length:7},(_,i)=>{
+     const day=offset(monday(today),i),key=iso(day),name=schedule(day)?.Name
+     const done=rows.some(x=>x.Start.startsWith(key))
+     return <button key={key} className={[key===iso()?'today':'',done?'done':'',name?'assigned':''].join(' ')}
+      title={date(key)+' · '+(name||t('rest'))} onClick={()=>{pendingDay=key;go('diary')}}>
+      <small>{date(key,{weekday:'short'})}</small><strong>{day.getDate()}</strong>
+      <span>{done?'✓ ':''}{name||t('rest')}</span>
+     </button>
+    })}</div>
+   </section>
    <h2>{t('recent')}</h2>{sessions(rows.slice(0,3))}</>
  }
  function chart(key:string,rows:Row[],time:string,metric:(x:Row)=>number|null){
@@ -330,11 +413,32 @@ export async function boot(ui:UI){
    <div className="row">{btn('restore',()=>replace('restore'))}{btn('quit',()=>confirm(t('stop'))&&request('quit'),'danger')}</div>
   </section>
  }
+ function libraryNames():string[]{
+  return unique(p.Exercises.map((x:Row)=>show(x.Name))).sort((a,b)=>a.localeCompare(b,lang))
+ }
+ function library(){
+  const rows:Row[]=[...p.Exercises].sort((a,b)=>show(a.Name).localeCompare(show(b.Name),lang))
+  return <section className="card catalog">
+   <div className="row">{btn('addEx',()=>edit('Exercises'),'primary')}
+    <label>{t('search')}<input type="search" onInput={e=>{
+     const value=normalized(e.currentTarget.value)
+     document.querySelectorAll<HTMLElement>('.catalog .line').forEach((el,i)=>{
+      el.hidden=!normalized(show(rows[i].Name)).includes(value)
+     })
+    }}/></label>
+   </div>
+   <p>{t('libraryHint')}</p>
+   {rows.map(x=><div key={x.Name} className="line"><b>{show(x.Name)}</b>
+    <span className={x.Timed?'timed':''}>{t(x.Timed?'seconds':'reps')}</span>
+    {btn('edit',()=>edit('Exercises',p.Exercises.indexOf(x)))}</div>)}
+  </section>
+ }
  function content(){
   switch(page){
    case 'profiles':return <>{btn('newPerson',()=>edit('People'),'primary')}
     {!data.People.length&&empty('choose')}
     {data.People.map((x:Row,i:number)=><div className="card line" key={i}><button className={index===i?'selected':''} onClick={()=>{index=i;reset();go('home')}}>{x.Name}</button>{actions('People',x)}</div>)}</>
+   case 'library':return library()
    case 'plans':return <>{btn('addPlan',()=>edit('Plans'),'primary')}
     {!p.Plans.length&&empty('hint')}
     {p.Plans.map((x:Row)=><section className="card" key={x.Id}><h3>{x.Name}</h3>
@@ -358,7 +462,7 @@ export async function boot(ui:UI){
   p=data?.People[index]
   if(!data)page='settings'
   else if(!p&&page!=='settings')page='profiles'
-  ui.render(<><aside><h2><i>G</i> GymAssistant <button className="menu" aria-label={t('menu')} aria-expanded={!collapsed} onClick={()=>{collapsed=!collapsed;draw()}}>☰</button></h2><nav className={collapsed?'collapsed':''}>{pages.map((k,i)=>p||i>=7?ui.nav(i,k,t(k),page===k):null)}</nav></aside>
+  ui.render(<><aside><h2><i>{mark("week")}</i> GymAssistant <button className="menu" aria-label={t('menu')} aria-expanded={!collapsed} onClick={()=>{collapsed=!collapsed;draw()}}>☰</button></h2><nav className={collapsed?'collapsed':''}>{pages.map((k,i)=>p||i>=8?ui.nav(i,k,t(k),page===k):null)}</nav></aside>
    <main className="min-w-0"><header><h2>{t(page)}</h2>{p&&pick('profiles',String(index),data.People.map((_:Row,i:number)=>String(i)),v=>{index=Number(v);reset();draw()},v=>data.People[Number(v)].Name)}</header>
     <div key={page+index}>{content()}</div></main>{draft&&editor()}</>)
  }

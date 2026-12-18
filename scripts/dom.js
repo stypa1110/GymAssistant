@@ -1,18 +1,29 @@
 const Fragment=Symbol()
 const root=document.getElementById('root')
 function h(tag,attrs,...children){
- const el=tag===Fragment?document.createDocumentFragment():document.createElement(tag)
+ const vector=tag==='svg'||tag==='path'
+ const el=vector?document.createElementNS('http://www.w3.org/2000/svg',tag):tag===Fragment?document.createDocumentFragment():document.createElement(tag)
  for(const x of children.flat(Infinity))if(x!=null&&typeof x!=='boolean')el.append(x)
  for(const [k,v] of Object.entries(attrs||{})){
   if(k==='key'||v==null||v===false)continue
-  if(k.startsWith('on'))el.addEventListener(k==='onChange'&&tag==='input'&&!['checkbox','file'].includes(attrs.type)?'input':k.slice(2).toLowerCase(),v)
+  if(vector)el.setAttribute(k.replace(/^stroke([A-Z])/,(_,c)=>'stroke-'+c.toLowerCase()),v)
+  else if(k.startsWith('on'))el.addEventListener(k==='onChange'&&tag==='input'&&!['checkbox','file'].includes(attrs.type)?'input':k.slice(2).toLowerCase(),v)
   else if(k==='defaultValue')el.value=v
   else if(k==='list'||k.startsWith('aria-'))el.setAttribute(k,v)
   else el[k]=v
  }
  return el
 }
-const icons=['◫','◆','▦','▤','◴','↗','◈','◎','⚙']
+const icons=[
+ 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ 'M8 16l8-8 M3 13l8 8 M1 16l7 7 M13 3l8 8 M16 1l7 7',
+ 'M3 4v16h4V4z M10 4v16h3V4z M16 5l4 15 3-1-4-15z',
+ marks.month,'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+ 'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 8v5l3 2',marks.trend,
+ 'M2 16L16 2l6 6L8 22z M6 12l3 3 M10 8l2 2 M14 4l3 3',
+ 'M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M2 21v-2q0-5 7-5t7 5v2 M16 4q6 3 0 7 M18 15q4 1 4 6',
+ 'M3 6h5m5 0h8M3 18h10m5 0h3 M8 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M13 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0'
+]
 let dismiss
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.modal'))dismiss()})
 boot({
@@ -23,7 +34,7 @@ boot({
   if(modal){modal.scrollTop=scroll;root.querySelector('main').inert=true;root.querySelector('aside').inert=true}
  },
  translate:(lang,key)=>dict[lang][key]||key,
- nav:(i,key,label,current)=>h('a',{href:'#/'+key,className:current?'selected':''},icons[i]+'  '+label),
+ nav:(i,key,label,current)=>h('a',{href:'#/'+key,className:current?'selected':''},h('svg',{width:19,height:19,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:icons[i]})),label),
  modal(title,body,close){
   dismiss=close
   return [h('div',{className:'shade',onClick:close}),h('div',{className:'modal',role:'dialog'},h('h2',{},title),body)]

@@ -3,6 +3,7 @@ using System.Text.Json;
 
 namespace GymAssistant;
 
+public record Exercise(string Name, bool Timed);
 public record Person(string Name, int? Age, double? Height, double? Weight)
 {
     public Dictionary<DayOfWeek, Guid> Week { get; init; } = [];
@@ -18,6 +19,7 @@ public record Person(string Name, int? Age, double? Height, double? Weight)
     public List<Plan> Plans { get; init; } = [];
     public List<Session> History { get; init; } = [];
     public List<Measure> Measures { get; init; } = [];
+    public List<Exercise>? Exercises { get; set; }
     public List<string> Custom { get; init; } = [];
 }
 public record Plan(string Name, List<Day> Days)
@@ -97,6 +99,9 @@ public class Store(string folder)
             }
             p.Plans.Clear();
             p.Plans.AddRange(expanded);
+            if (p.Exercises != null && (p.Exercises.Any(x => string.IsNullOrWhiteSpace(x.Name?.TrimStart('~')))
+                || p.Exercises.Select(x => x.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != p.Exercises.Count))
+                throw new InvalidDataException();
             Validate(p);
         }
         return data;
