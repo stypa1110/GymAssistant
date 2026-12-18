@@ -4,6 +4,11 @@ on:
     branches: [main, feature/web-migration]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing version tag to package and publish (leave blank for build only)'
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -11,6 +16,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
@@ -36,7 +43,8 @@ jobs:
           path: artifacts/*.zip
           if-no-files-found: error
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && startsWith(inputs.release_tag, 'v'))
+    concurrency: release-${{ inputs.release_tag || github.ref_name }}
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -45,6 +53,21 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" ./*.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - name: Publish missing Windows package
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        shell: bash
+        run: |
+          file=GymAssistant-Windows-x64.zip
+          test -s "$file"
+          if assets=$(gh release view "$TAG" --json assets --jq '.assets[].name'); then
+            if grep -Fxq "$file" <<< "$assets"; then
+              echo "$file already published for $TAG"
+            else
+              gh release upload "$TAG" "$file"
+            fi
+          else
+            gh release create "$TAG" "$file" --verify-tag --generate-notes
+          fi
