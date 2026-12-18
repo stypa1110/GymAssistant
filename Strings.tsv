@@ -1,0 +1,88 @@
+profiles	Profile	Profiles
+plans	Plany treningowe	Training plans
+history	Historia	History
+body	Pomiary	Measurements
+settings	Ustawienia	Settings
+choose	Wybierz profil, aby otworzyć dziennik.	Choose a profile to open your journal.
+newPerson	Dodaj profil	Add profile
+name	Nazwa	Name
+age	Wiek	Age
+height	Wzrost (cm)	Height (cm)
+weight	Masa (kg)	Weight (kg)
+edit	Edytuj	Edit
+delete	Usuń	Delete
+save	Zapisz	Save
+cancel	Anuluj	Cancel
+confirm	Czy na pewno usunąć ten wpis wraz ze wszystkimi powiązanymi danymi?	Delete this entry and all associated data?
+yes	Tak	Yes
+ok	OK	OK
+bad	Sprawdź wartość pola	Check the field
+empty	Dodaj przynajmniej jeden element.	Add at least one item.
+missing	Uzupełnij powtórzenia, czas lub dystans.	Enter repetitions, time or distance.
+range	Sprawdź kolejność wartości od i do.	Check the order of the lower and upper limits.
+duplicate	Ta nazwa profilu jest już używana.	That profile name is already in use.
+read	Nie można odczytać danych. Spróbować przywrócić kopię zapasową?	Cannot read data. Try restoring the backup?
+fail	Nie udało się otworzyć danych. Sprawdź pliki i uprawnienia w folderze	Could not open data. Check files and permissions in
+write	Nie udało się zapisać zmian. Sprawdź wolne miejsce i uprawnienia.	Could not save changes. Check free disk space and permissions.
+language	Język interfejsu	Interface language
+other	Zmień na angielski	Switch to Polish
+theme	Wygląd	Appearance
+switch	Włącz ciemny motyw	Use dark theme
+light	Włącz jasny motyw	Use light theme
+storage	Dane i automatyczna kopia zapasowa	Data and automatic backup
+addPlan	Dodaj plan	Add plan
+copy	Kopiuj	Duplicate
+suffix	kopia	copy
+day	Dzień treningowy	Training day
+addDay	Dodaj dzień	Add day
+exercise	Ćwiczenie	Exercise
+addEx	Dodaj ćwiczenie	Add exercise
+count	Serie	Sets
+min	Powt. od	Min reps
+max	Powt. do	Max reps
+kg	Ciężar (kg)	Load (kg)
+sec	Czas (s)	Time (s)
+km	Dystans (km)	Distance (km)
+start	Rozpocznij	Start
+free	Trening bez planu	Free workout
+addSet	Dodaj serię	Add set
+reps	Powtórzenia	Reps
+date	Data (RRRR-MM-DD)	Date (YYYY-MM-DD)
+time	Godzina (GG:MM)	Time (HH:MM)
+minutes	Czas (min)	Duration (min)
+rating	Trudność (1–10)	Difficulty (1–10)
+notes	Notatki	Notes
+waist	Talia (cm)	Waist (cm)
+hips	Biodra (cm)	Hips (cm)
+arm	Ramię (cm)	Arm (cm)
+addMeasure	Dodaj pomiar	Add measurement
+needMeasure	Podaj co najmniej jeden pomiar.	Enter at least one measurement.
+from	Od	From
+to	Do	To
+apply	Filtruj	Apply
+reset	Wszystkie daty	All dates
+none	Brak wpisów w tym okresie.	No entries in this period.
+noPlans	Utwórz pierwszy plan i dodaj do niego dni treningowe.	Create your first plan and add training days.
+total	Treningi	Workouts
+duration	Łącznie (min)	Total (min)
+active	Dni z treningiem	Active days
+hint	Wybierz ćwiczenie lub wpisz własne. Ostatnie cztery pola są opcjonalne.	Select an exercise or type your own. The last four fields are optional.
+planHint	Wybierz ćwiczenie lub wpisz własne. Podaj zakres powtórzeń, czas lub dystans.	Select an exercise or type your own. Enter a rep range, time or distance.
+done	Wykonano	Done
+mark	Zaznacz wykonane serie i popraw wyniki. Zapisane zostaną tylko zaznaczone serie.	Check completed sets and adjust results. Only checked sets will be saved.
+atLeast	Zaznacz przynajmniej jedną wykonaną serię.	Check at least one completed set.
+optional	Tylko nazwa jest wymagana.	Only the name is required.
+discard	Porzucić niezapisane zmiany?	Discard unsaved changes?
+clock	Wpisz czas w minutach lub pozostaw puste, aby użyć czasu od otwarcia treningu.	Enter minutes or leave blank to use elapsed time since opening the workout.
+squat	Przysiad	Squat
+bench	Wyciskanie na ławce	Bench press
+dead	Martwy ciąg	Deadlift
+row	Wiosłowanie	Row
+curl	Uginanie ramion	Biceps curl
+press	Wyciskanie nad głowę	Overhead press
+pull	Podciąganie	Pull-up
+push	Pompki	Push-up
+plank	Deska	Plank
+run	Bieg	Running
+bike	Rower	Cycling
+walk	Marsz	Walking
