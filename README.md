@@ -1,72 +1,75 @@
 # GymAssistant
 
-A Windows workout journal built in C# with WPF and the built-in Fluent theme. It works offline and stores profiles under the current Windows account. No application account, subscription or server is required.
+A private, offline workout planner and training journal for Windows x64, with optional manual macOS builds. The app runs an ASP.NET Core server on IPv4 loopback and opens your default browser. No account, external service, database server or internet connection is needed at runtime.
 
-## Install and run
+The original Windows desktop version is preserved on `legacy/wpf`. The web app is on `main`. The automated release workflow targets a React build. Local offline builds can use the separate DOM renderer described below.
 
-Use Windows 11 x64. Install the **.NET 11 Desktop Runtime** for Windows x64 from [Microsoft](https://dotnet.microsoft.com/download/dotnet/11.0) if you have a framework-dependent build. Run the downloaded installer, then keep the entire published folder together and open `GymAssistant.exe`.
+## Run
 
-To build from source, install the **.NET 11 SDK** for Windows instead. Open PowerShell in the folder containing GymAssistant.csproj and run
+* **Windows** — On a 64-bit Windows PC, extract GymAssistant-Windows-x64.zip and double-click GymAssistant.exe.
+* **macOS (manual, unverified)** — Build the appropriate archive using the instructions below, unzip and move GymAssistant.app to Applications. Open it in Finder. Local bundles use an ad-hoc signature and have no Apple notarization. Gatekeeper may block downloaded builds. Only approve a build you trust in System Settings → Privacy & Security. No paid developer credentials are included.
+* Use a current browser with JavaScript enabled. The packaged builds include .NET 11. No developer tools are needed. The OS chooses a free local port at startup. Running the application again reopens the existing server. If no tab opens, check instance.txt in the data folder while the app runs.
+* Closing a tab leaves the server running. Save your changes and use **Settings → Quit application** to exit.
 
-```powershell
-dotnet --list-sdks
-dotnet run -c Release
-```
+## Training workflow
 
-The project uses the Windows Desktop SDK without third-party packages. WPF marks its ThemeMode switch as experimental. The diagnostic suppression is scoped to the switch.
+1. Choose or create a profile. Only the name is required. Use the profile selector to switch between independent plans, custom exercises, schedules, measurements and workout histories. Deleting a profile deletes its records.
+2. **Dashboard** shows today's schedule, next workout, weekly and monthly counts, total minutes, latest weight and recent sessions. Select a weekday on the dashboard to open that date in the diary.
+3. **Training plans** stores templates. Use **Choose from library** or type an exercise name. Set the number of sets and the target per set. Check **Timed exercise** to use seconds. Use the arrows or drag rows to reorder. Duplicate a plan to create a variation.
+4. **Schedule** repeats every Monday through Sunday. Each selection saves immediately. Choose a rest day to clear an assignment. A renamed plan keeps its assignments. Deleting a plan clears them. Neither changes logged sessions.
+5. In **Workout diary**, select a calendar date, then log the scheduled plan, a different plan or a free workout. Enter a name for free workouts. Record actual reps or seconds. Leave incomplete sets blank. Optional load accepts decimals with a comma or period. Use shared load per exercise or enter individual weights. Add sets, distance, notes and difficulty as needed. Empty duration uses elapsed minutes since opening the editor. Save before closing.
+6. **History** lets you search, filter and edit past sessions. Use Edit to correct a record. Logging another session adds a new record. Date bounds are inclusive.
+7. **Progress** charts workouts by week and month and results by exercise. Volume sums actual reps multiplied by external load. Body weight is excluded. Regularity counts weeks with activity as a percentage of calendar weeks in the selected span, defaulting to the first and last session.
+8. **Measurements** accepts any combination of weight, waist, hips or arm circumference. Review chart points and changes from the previous available value.
+9. **Settings** follows the OS interface language (Polish, otherwise English) and system theme by default. Choose an explicit language or light/dark theme for all profiles. User text is preserved.
 
-## Publish for Windows
+## Exercise library
 
-For a small build that uses the installed Desktop Runtime, run
+Open **Exercise library** in the sidebar. Search by name, use **Add exercise** to create an entry, or select **Edit** beside a name. Leave **Timed exercise** unchecked for repetitions. Check it for seconds. A forearm plank, for example, uses seconds.
 
-```powershell
-dotnet publish -c Release --self-contained false -o publish
-```
+Each profile has a separate library. The first time an older journal is opened, the app reads exercise names and units from its plans, past sessions and custom names, then fills in missing defaults. The library is persisted on the next save. New profiles start with strength, bodyweight and cardio exercises. Built-in labels follow the interface language. Custom names keep their original spelling.
 
-For a standalone x64 folder with its own runtime, run
+Choosing a library entry sets the default unit for a new plan row or empty workout row. You can override it for that row. Saving a plan adds unknown exercises to that profile's library with the chosen unit. Cancelling leaves the library unchanged. Editing a library entry never rewrites existing plans or historical results. Edit a plan explicitly to change its saved targets.
 
-```powershell
-dotnet publish -c Release -r win-x64 --self-contained true -o artifacts/standalone
-```
+## Storage, recovery and migration
 
-The standalone build may need internet access to download runtime packs during compilation. Copy the full output directory to the target PC and launch GymAssistant.exe.
+Windows uses `%LOCALAPPDATA%\GymAssistant`. macOS uses `~/Library/Application Support/GymAssistant/`. These are unencrypted per-OS-user files. Profiles are organizational, not access controls. Other local processes with access to the account can read the journal. Browser storage is unnecessary. The server verifies the host, origin and custom API header. Concurrent stale saves are rejected. Reload after a conflict once you have copied any unsaved input.
 
-## Using the journal
+Before upgrading, close WPF and make an independent copy of the folder. Never run both editions against the same journal simultaneously. The first successful version 1 migration copies the original to `gym.json.original.<ticks>` and upgrades to version 2. Old multi-day plans are split. Existing seconds remain timed, and rep goals use the upper bound when present. Existing English and dark flags enable those overrides. False flags use automatic settings. Older WPF builds cannot open version 2. To roll back, close the web version, preserve its files separately and restore the original version 1 copy as gym.json.
 
-1. The first launch is in Polish. Choose **Ustawienia** and **Zmień na angielski** for English. Language and theme apply to all profiles and persist after restart.
-2. Open **Profiles**, add a unique name and optionally enter age, height and weight. Click the person's name to open their plans. Return to Profiles to switch. Deleting a profile also removes its journal and plans.
-3. In **Training plans**, create one named workout per plan. Add exercises and set the target number of sets and reps per set. Older multi-day plans are split into individual workouts on load. The upper end of an old rep range becomes the displayed goal.
-4. In **Schedule**, choose **Edit week**. Assign one workout or a rest day to each weekday and save. This repeating template applies to every week, including past dates. Renaming a plan keeps its assignments. Deleting a plan clears its assignments. Neither operation changes saved results.
-5. In **Workout diary**, select a calendar date. A workout name shows the current weekly schedule. A check mark means that at least one session was recorded. Choose **Log results** for the scheduled workout, **Other plan** for a substitution or **Free workout**. Enter actual reps and weight separately for each set or check **Same weight for every set** for one exercise. Blank sets are skipped. The date comes from the calendar. Enter the actual start time and duration for past workouts. Leaving duration blank uses elapsed time since opening the form, rounded up to whole minutes. Save before closing. Edit existing sessions below the selected date to avoid adding a duplicate.
-6. **History** shows saved results, total minutes and distinct active dates. Edit or delete individual entries here. Changes to a plan do not rewrite past sessions.
-7. **Measurements** tracks dated weight, waist, hips and arm values separately from profile details. Enter at least one value. A chart appears for each metric with at least two visible readings. Hover over points for details.
-8. History and Measurements accept inclusive optional date bounds in YYYY-MM-DD format. Click **Apply** to update the view or **All dates** to clear the filter. Times use HH:mm. Decimal fields accept a comma or a period.
+Each save flushes a temporary file before replacing `gym.json`. The previous save becomes `gym.json.bak`. **Settings → Export JSON** downloads all profiles. Store that file privately. **Import JSON** validates and replaces all profiles after saving a snapshot. **Restore backup** loads the rolling backup and retains the replaced file with a timestamped .bad suffix. When startup detects a damaged or missing journal with a backup, restore or import before editing. If recovery fails, close the server, copy the folder, check access permissions and disk space, then copy a known good export to gym.json.
 
-## Data and recovery
+## Build and test
 
-Open `%LOCALAPPDATA%\GymAssistant` in Explorer. The app writes `gym.json` through a temporary file. The rolling `gym.json.bak` holds the previous save, initially a copy of the first save. Settings changes also rotate this backup. Keep separate periodic copies of the folder while the app is closed.
+Install .NET 11 SDK, Node.js 24 and npm. From the repository root:
 
-A missing file without a backup starts an empty journal. If the file is missing with a backup present, empty, unreadable or damaged, the app offers recovery. A replaced damaged file is retained with a .bad timestamp suffix. If recovery fails, close the app, preserve the folder, check access permissions and restore a known good copy as gym.json.
-
-Profiles organize records within a shared Windows login. Files are plain JSON and anyone using that login can open all profiles and backups. Never commit or share the data directory.
-
-## Development
-
-- Model.cs defines records, validation on load and file replacement.
-- Main.cs contains startup, navigation, theme and save handling.
-- Forms.cs builds the profile and plan editors and shared validation.
-- Schedule.cs implements the repeating weekly schedule and monthly workout diary.
-- ExerciseLog.cs handles individual and shared set weights.
-- Journal.cs implements sessions, measurements, filters and charts.
-- Strings.tsv contains the translation key, Polish text and English text separated by tabs. Built-in exercise IDs are translated at display time. User text is preserved.
-- Checks.cs runs isolated storage and WPF layout checks using synthetic records.
-
-Run the smoke tests on Windows from PowerShell
-
-```powershell
+```sh
+cd web
+npm install
+npm run build
+cd ..
 dotnet build -c Release
-dotnet bin/Release/net11.0-windows/GymAssistant.dll --self-test
-$LASTEXITCODE
+dotnet run -c Release --no-build
 ```
 
-Exit code 0 indicates success. The test uses a disposable directory and does not access the normal journal.
+Rebuild the frontend before compiling .NET after any UI changes. The server embeds web/dist at build time. The primary UI uses React, TypeScript, Vite, Tailwind utilities, Radix Dialog, Lucide, React Router, Recharts and i18next. Dependencies are resolved during installation. There is no committed npm lockfile yet.
+
+Publish Windows from PowerShell after building the frontend:
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/win
+Compress-Archive artifacts/win/GymAssistant.exe artifacts/GymAssistant-Windows-x64.zip
+$env:NODE_PATH="$PWD/web/node_modules"
+node tests/browser.cjs artifacts/win/GymAssistant.exe
+```
+
+The test launches Chrome locally. On CI install Playwright Chromium in web instead. The test overrides GYM_HOME with a disposable synthetic journal, checks migration, API rejection, concurrent writes, recovery, profiles, exercise library defaults, editing, automatic additions, plans, tracking, statistics, themes and restart, and captures screenshots under artifacts. Never point tests at a personal journal.
+
+On macOS run `bash scripts/mac.sh osx-arm64` and `bash scripts/mac.sh osx-x64` after building the frontend. Archives appear in artifacts. GitHub Actions builds and tests Windows x64 only. Pushes to main or the migration branch and manual runs produce a Windows ZIP. A v-prefixed tag publishes the Windows ZIP to GitHub Releases after the checks pass. No macOS runner is used.
+
+## Source map
+
+* Model.cs contains the WPF-derived records, JSON migration, validation and storage. Program.cs handles startup, single-instance locking, static assets and the version-checked REST API.
+* web/app.tsx implements screens, form handling and statistics. web/main.tsx integrates React and the component libraries. web/locales contains both language files.
+* tests/browser.cjs runs the browser and storage checks. scripts/mac.sh packages macOS. .github/workflows/build.yml defines build and release jobs.
+* For restricted Windows environments, `node scripts/offline.cjs` compiles the same TSX screens using a locally installed TypeScript compiler (or TS_PATH pointing to typescript.js). scripts/dom.js provides native DOM controls, symbols and interactive SVG charts in place of npm UI dependencies. This variant has different icons, dialogs and charts. With the x64 11.0.100 SDK and 11.0.0 shared frameworks installed in the standard location, publish a framework-dependent build to artifacts/Windows and run scripts/bundle-local.ps1 in PowerShell 7 to bundle it under artifacts/Single. The normal distribution workflow uses dotnet publish directly.
