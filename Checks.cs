@@ -47,6 +47,28 @@ partial class MainWindow
                 w.Measure(new Size(1080, 740)); w.Arrange(new Rect(0, 0, 1080, 740)); w.UpdateLayout();
             }
             Check(w.Number(new TextBox { Text = "2,5" }) == 2.5);
+            var box = new StackPanel();
+            var read = w.ExerciseLog(box, null, new Target("@bench", 3, 10, 10, 75, null, null));
+            var options = (WrapPanel)box.Children[1];
+            var common = (CheckBox)options.Children[0];
+            static TextBox FieldAt(Panel parent, int index) =>
+                (TextBox)((StackPanel)parent.Children[index]).Children[1];
+            var lines = (StackPanel)box.Children[2];
+            Check(lines.Children.Count == 3 && read().Count == 0);
+            var first = (Panel)lines.Children[0];
+            var second = (Panel)lines.Children[1];
+            FieldAt(first,1).Text = "10";
+            FieldAt(second,1).Text = "8";
+            FieldAt(first,2).Text = "40";
+            FieldAt(second,2).Text = "35";
+            Check(read().Select(e=>e.Kg).SequenceEqual(new double?[]{40,35}));
+            common.IsChecked = true;
+            FieldAt(options,1).Text = "42,5";
+            var saved = Store.Clone(read());
+            Check(saved.Count == 2 && saved.All(e=>e.Kg == 42.5) && saved[1].Reps == 8);
+            Check(w.ExerciseLog(new StackPanel(), saved, null)().SequenceEqual(saved));
+            common.IsChecked = false;
+            Check(read()[1].Kg == 35);
             w.from = DateTime.Today;
             Check(w.Within(DateTime.Today) && !w.Within(DateTime.Today.AddDays(-1)));
         }

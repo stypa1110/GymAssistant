@@ -108,12 +108,11 @@ partial class MainWindow
             foreach (var day in plan.Days)
             {
                 card.Children.Add(Row(Label(day.Name, 17, true), Btn("start", () => Workout(-1, plan.Name + " / " + day.Name, day), true)));
-                foreach (var e in day.Items) card.Children.Add(Label($"{e.Count} × {Display(e.Name)}   {Goal(e)}"));
+                foreach (var e in day.Items) card.Children.Add(Label($"{Display(e.Name)}    {Goal(e)}"));
             }
         }
     }
-    string Goal(Target e) => string.Join("   ·   ", new[]{e.Min!=null?$"{e.Min}–{e.Max} {T("reps").ToLower()}":null,
-        e.Kg+" kg",e.Seconds+" s",e.Km+" km"}.Where(s => s != null && !s.StartsWith(' ')));
+    string Goal(Target e) => $"{e.Count} × {(e.Max ?? e.Min)?.ToString() ?? "—"} {T("reps").ToLower()}";
     void PlanForm(int i) => Form(i < 0 ? "addPlan" : "edit", panel =>
     {
         Plan? old = i < 0 ? null : P.Plans[i];
@@ -130,16 +129,15 @@ partial class MainWindow
             {
                 var r = RowIn(group); var exercise = Exercise(r, t?.Name);
                 var count = Input(r, "count", t?.Count ?? 3, 65);
-                var min = Input(r, "min", t?.Min, 79); var max = Input(r, "max", t?.Max, 79);
-                var kg = Input(r, "kg", t?.Kg, 94); var sec = Input(r, "sec", t?.Seconds, 84); var km = Input(r, "km", t?.Km, 100);
+                var reps = Input(r, "targetReps", t?.Max ?? t?.Min, 220);
                 return () =>
                 {
-                    var id = exercise(); var sets = Integer(count, 100, true)!.Value;
-                    var lo = Integer(min); var hi = Integer(max) ?? lo; lo ??= hi;
-                    Require(!(hi < lo), "range");
-                    var target = new Target(id, sets, lo, hi, Number(kg, true), Number(sec), Number(km));
-                    Require(lo != null || target.Seconds != null || target.Km != null, "missing");
-                    return target;
+                    var id = exercise();
+                    var sets = Integer(count, 100, true)!.Value;
+                    var n = Integer(reps, required: true);
+                    if (t != null && id == t.Name && n == (t.Max ?? t.Min))
+                        return t with { Count = sets };
+                    return new Target(id, sets, n, n, null, null, null);
                 };
             });
             if (d == null) Add(null); else foreach (var t in d.Items) Add(t);

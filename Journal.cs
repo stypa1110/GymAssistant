@@ -18,36 +18,20 @@ partial class MainWindow
         Notes(top, old?.Notes, out var notes);
         panel.Children.Add(Label(T("mark"), 15, true));
         var host = new StackPanel(); panel.Children.Add(host);
-        var sets = new List<Func<Effort?>>();
-        void Add(Effort? set, Target? goal = null) => Removable(host, sets, box =>
-        {
-            if (goal != null) box.Children.Add(Label(Goal(goal), 14, true));
-            var row = RowIn(box);
-            var done = Field(row, "done", new CheckBox { IsChecked = goal == null }, 95);
-            var ex = Exercise(row, set?.Name ?? goal?.Name);
-            var reps = Input(row, "reps", set?.Reps ?? goal?.Min, 105);
-            var kg = Input(row, "kg", set?.Kg ?? goal?.Kg, 105);
-            var sec = Input(row, "sec", set?.Seconds ?? goal?.Seconds, 95);
-            var km = Input(row, "km", set?.Km ?? goal?.Km, 110);
-            return () =>
-            {
-                if (done.IsChecked != true) return null;
-                var e = new Effort(ex(), Integer(reps), Number(kg, true), Number(sec), Number(km));
-                Require(e.Reps != null || e.Seconds != null || e.Km != null, "missing");
-                return e;
-            };
-        });
-        if (old != null) foreach (var e in old.Sets) Add(e);
-        else if (day != null) foreach (var t in day.Items) for (int j = 0; j < t.Count; j++) Add(null, t);
-        else Add(null);
-        panel.Children.Add(Row(Btn("addSet", () => Add(null), true)));
+        var groups = new List<Func<List<Effort>>>();
+        void Add(List<Effort>? previous = null, Target? goal = null) =>
+            Removable(host, groups, box => ExerciseLog(box, previous, goal));
+        if (old != null) foreach (var group in Blocks(old.Sets)) Add(group);
+        else if (day != null) foreach (var t in day.Items) Add(null, t);
+        else Add();
+        panel.Children.Add(Row(Btn("addEx", () => Add(), true)));
         return () =>
         {
             var label = Required(name); var d = Date(date);
             if (!TimeOnly.TryParseExact(time.Text.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var h)) throw Error(time);
             var duration = Integer(minutes, 1440, old != null) ?? Math.Clamp((int)Math.Ceiling(elapsed.Elapsed.TotalMinutes), 1, 1440);
             var difficulty = Integer(rating, 10, true)!.Value;
-            var results = sets.Select(f => f()).OfType<Effort>().ToList();
+            var results = groups.SelectMany(f => f()).ToList();
             Require(results.Count > 0, "atLeast");
             var log = new Session(label, d + h.ToTimeSpan(), duration, difficulty, notes.Text, results);
             return () =>
@@ -123,8 +107,16 @@ partial class MainWindow
             foreach (var (i, s) in list)
             {
                 var card = Card(content, Label(s.Name, 19, true), Label($"{s.Start:yyyy-MM-dd HH:mm}    ·    {s.Minutes} min    ·    {T("rating")}   {s.Rating}"));
-                foreach (var e in s.Sets) card.Children.Add(Label(Display(e.Name) + "    " + string.Join("   ·   ",
-                    new[] { e.Reps + " " + T("reps").ToLower(), e.Kg + " kg", e.Seconds + " s", e.Km + " km" }.Where(v => !v.StartsWith(' ')))));
+                foreach (var block in Blocks(s.Sets))
+                {
+                    card.Children.Add(Label(Display(block[0].Name), 16, true));
+                    var summary = RowIn(card);
+                    foreach (var (j,e) in block.Index())
+                    {
+                        var values = new[] { e.Reps + " " + T("reps").ToLower(), e.Kg + " kg", e.Seconds + " s", e.Km + " km" };
+                        summary.Children.Add(Label($"{T("set")} {j+1}   " + string.Join(" · ", values.Where(v => !v.StartsWith(' '))) + "    "));
+                    }
+                }
                 if (!string.IsNullOrEmpty(s.Notes)) card.Children.Add(Label(s.Notes));
                 card.Children.Add(Row(Btn("edit", () => Workout(i)), Btn("delete", () => Delete(s.Name, () => P.History.RemoveAt(i)))));
             }
