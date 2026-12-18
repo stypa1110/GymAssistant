@@ -31,7 +31,9 @@ public record Session(string Name, DateTime Start, int Minutes, int Rating, stri
 public record Measure(DateTime Date, double? Kg, double? Waist, double? Hips, double? Arm, string Notes);
 public class Data
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
+    public string Language { get; set; } = "auto";
+    public string Theme { get; set; } = "auto";
     public bool English { get; set; }
     public bool Dark { get; set; }
     public List<Person> People { get; set; } = [];
@@ -46,11 +48,35 @@ public class Store(string folder)
         Directory.CreateDirectory(folder);
         string path = backup ? Backup : FileName;
         if (!backup && !File.Exists(path) && !File.Exists(Backup)) return new();
-        string json = File.ReadAllText(path);
+        var result = Parse(File.ReadAllText(path), out var legacy);
+        if (legacy && !backup)
+        {
+            Snapshot();
+            Save(result);
+        }
+        return result;
+    }
+    public void Snapshot()
+    {
+        if (File.Exists(FileName)) File.Copy(FileName, FileName + ".original." + DateTime.UtcNow.Ticks);
+    }
+    public static Data Parse(string json, out bool legacy)
+    {
         using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.GetProperty("Version").GetInt32() != 1) throw new InvalidDataException();
+        var version = doc.RootElement.GetProperty("Version").GetInt32();
+        legacy = version == 1;
+        if (version is not (1 or 2)) throw new InvalidDataException();
         doc.RootElement.GetProperty("People");
         var data = JsonSerializer.Deserialize<Data>(json)!;
+        data.Version = 2;
+        if (legacy)
+        {
+            if (data.English) data.Language = "en";
+            if (data.Dark) data.Theme = "dark";
+        }
+        if (data.Language is not ("auto" or "pl" or "en") || data.Theme is not ("auto" or "dark" or "light")
+            || data.People.Select(p => p.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != data.People.Count)
+            throw new InvalidDataException();
         foreach (var p in data.People)
         {
             if (p.Week == null || string.IsNullOrWhiteSpace(p.Name) || p.Custom.Any(string.IsNullOrWhiteSpace)
@@ -71,8 +97,26 @@ public class Store(string folder)
             }
             p.Plans.Clear();
             p.Plans.AddRange(expanded);
+            Validate(p);
         }
         return data;
+    }
+    static void Validate(Person p)
+    {
+        static bool Invalid(double? n, double max = 1000000) => n is <= 0 || n > max;
+        if (Invalid(p.Age,130) || Invalid(p.Height,300) || Invalid(p.Weight,1000)
+            || p.Plans.Select(x=>x.Id).Distinct().Count()!=p.Plans.Count
+            || p.Plans.Select(x=>x.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=p.Plans.Count
+            || p.Week.Any(x=>!Enum.IsDefined(x.Key) || !p.Plans.Any(a=>a.Id==x.Value))
+            || p.Plans.SelectMany(x=>x.Days[0].Items).Any(x=>Invalid(x.Min,100000) || Invalid(x.Max,100000)
+                || Invalid(x.Seconds) || Invalid(x.Km) || x.Kg < 0 || x.Min > x.Max
+                || (x.Min==null && x.Max==null && x.Seconds==null && x.Km==null))
+            || p.History.Any(s=>s.Start==default || s.Rating is <1 or >10 || s.Minutes is <1 or >1440
+                || s.Sets.Any(x=>Invalid(x.Reps,100000) || Invalid(x.Seconds) || Invalid(x.Km)
+                || x.Kg is <0 or >1000000 || (x.Reps==null && x.Seconds==null && x.Km==null)))
+            || p.Measures.Any(x=>x.Date==default || Invalid(x.Kg,1000) || Invalid(x.Waist)
+                || Invalid(x.Hips) || Invalid(x.Arm) || (x.Kg??x.Waist??x.Hips??x.Arm)==null))
+            throw new InvalidDataException();
     }
     public void Save(Data data, bool recovery = false)
     {

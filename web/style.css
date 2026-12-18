@@ -1,0 +1,51 @@
+*{box-sizing:border-box}
+:root{--bg:#f4f6fa;--card:white;--ink:#172239;--soft:#59647b;--border:#dfe4ed;--a:#5145ce;--tint:#eceaff;--danger:#b32a43;color-scheme:light}
+:root[data-theme=dark]{--bg:#101320;--card:#1b2032;--ink:#f4f6ff;--soft:#b6bfd5;--border:#333b55;--a:#b7afff;--tint:#302d59;--danger:#ff99ad;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root[data-theme=auto]{--bg:#101320;--card:#1b2032;--ink:#f4f6ff;--soft:#b6bfd5;--border:#333b55;--a:#b7afff;--tint:#302d59;--danger:#ff99ad;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+aside{position:fixed;inset:0 auto 0 0;width:248px;background:var(--card);border-right:1px solid var(--border);padding:24px 16px;overflow:auto}
+h1,h2,h3{letter-spacing:-.035em;margin:12px 0}
+h1{font-size:clamp(28px,4vw,44px)}
+h2{font-size:24px}
+aside h2{font-size:21px;margin:0 6px 38px}
+i{display:inline-grid;place-items:center;background:#5849db;color:white;border-radius:12px;width:36px;height:36px;font-style:normal}
+nav a,button{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--border);padding:10px 15px;border-radius:11px;background:var(--card);font:600 14px system-ui;color:var(--ink);cursor:pointer;text-decoration:none;transition:.16s}
+nav a{width:100%;justify-content:start;padding:14px;border:0;color:var(--soft);margin-bottom:4px}
+button:hover,a:hover,.selected{background:var(--tint);color:var(--a)}
+.primary{background:#5546d9;color:white;border-color:transparent}
+.primary:hover{background:#4335be;color:white}
+.danger{color:var(--danger)}
+main{margin-left:248px!important;padding:24px max(4%,calc((100vw - 1300px)/2));min-width:0}
+header,.line,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{margin-bottom:24px}
+.line{padding:12px 8px;border-bottom:1px solid var(--border)}
+.row{margin:14px 0;align-items:end}
+.row>label,.row>div,.row>h3{flex:1 1 105px;min-width:0}
+.row strong{padding:10px}
+.card,.block{border-radius:18px;border:1px solid var(--border);background:var(--card);box-shadow:0 4px 14px #13244905;padding:clamp(15px,2vw,26px);margin:16px 0;min-width:0}
+.block{background:var(--bg);padding:14px}
+.hero{border-left:5px solid var(--a);padding:32px}
+p,small,label{color:var(--soft)}
+small,label{font-size:13px;font-weight:600}
+label{display:block;margin:6px 0}
+input,select{display:block;margin-top:6px;padding:10px;border:1px solid var(--border);border-radius:10px;width:100%;min-width:0;background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+select{max-width:290px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.check{display:flex;align-items:center;gap:9px;min-height:36px}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--a);margin:0}
+.tiles,.graphs,.calendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:14px;margin:18px 0}
+.tiles strong{display:block;font-size:29px;margin-top:6px}
+.tiles section,.graphs section{margin:0}
+.graphs{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
+.calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.calendar button{min-width:0;display:block;padding:7px 2px;height:64px}
+.calendar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today{border:2px solid var(--a)}
+.dim{opacity:.52}
+.shade,.modal{position:fixed;z-index:5;inset:0;background:#0c132385}
+.modal{margin:auto;max-height:90dvh;height:fit-content;width:min(760px,96vw);padding:20px 24px 0;background:var(--card);border-radius:20px;overflow:auto}
+footer{position:sticky;bottom:0;background:var(--card);justify-content:flex-end;padding:16px 0;margin-top:16px;border-top:1px solid var(--border)}
+output:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:12px 24px;z-index:50;pointer-events:none}
+@media(max-width:850px){aside{position:static;width:100%;padding:10px}aside h2{margin-bottom:10px}nav{display:flex;overflow:auto}nav a{white-space:nowrap;width:auto;padding:10px}main{margin:0!important;padding:12px}.calendar button small{display:none}.calendar button{height:44px}.calendar{gap:2px}.modal{padding:10px 12px 0}header{margin:0}header select{max-width:160px}}
+@media(prefers-reduced-motion:no-preference){.modal{animation:appear .18s ease-out}@keyframes appear{from{opacity:0;transform:translateY(12px)}}}

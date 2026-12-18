@@ -1,10 +1,13 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net11.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+    <DefaultItemExcludes>$(DefaultItemExcludes);web/node_modules/**;artifacts/**;publish/**</DefaultItemExcludes>
   </PropertyGroup>
-  <ItemGroup><EmbeddedResource Include="Strings.tsv" /></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/dist/**/*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
