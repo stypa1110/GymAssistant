@@ -23,12 +23,24 @@ function barbell(){
   <span/><b/><b/><b/><b/>
  </div></div>
 }
-const pages='home plans library schedule diary history progress body profiles settings'.split(' ')
+const muscleKeys='chest shoulders biceps triceps forearms lats traps upperBack lowerBack abs obliques glutes quads hamstrings adductors abductors calves'.split(' ')
+const pages='home plans library muscles schedule diary history progress body profiles settings'.split(' ')
 const days='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ')
 const fields={Kg:'weight',Waist:'waist',Hips:'hips',Arm:'arm'}
 const builtins='squat bench dead row curl press pull push plank run bike walk floorPress barRow goblet barCurl lateral forearm grip romanian dbPress oneRow reverseLunge reverseFly classicPush deadBug sumo shrug hammer closePush crunch'.split(' ')
+const defaultGroups:Record<string,string>={
+ squat:'quads glutes',bench:'chest triceps shoulders',dead:'glutes hamstrings lowerBack forearms',
+ row:'lats upperBack biceps',curl:'biceps forearms',press:'shoulders triceps',pull:'lats biceps upperBack forearms',
+ forearm:'abs obliques',classicPush:'chest triceps shoulders',run:'quads hamstrings calves glutes',
+ bike:'quads glutes hamstrings calves',walk:'calves quads glutes',floorPress:'chest triceps shoulders',
+ barRow:'lats upperBack biceps lowerBack',goblet:'quads glutes adductors',barCurl:'biceps forearms',
+ lateral:'shoulders',grip:'forearms',romanian:'hamstrings glutes lowerBack',dbPress:'shoulders triceps',
+ oneRow:'lats upperBack biceps',reverseLunge:'quads glutes hamstrings',reverseFly:'shoulders upperBack traps',
+ deadBug:'abs obliques',sumo:'quads glutes adductors',shrug:'traps forearms',hammer:'biceps forearms',
+ closePush:'triceps chest shoulders',crunch:'abs'
+}
 const pad=(n:number)=>String(n).padStart(2,'0')
-const iso=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+const iso=(d=new Date())=>[String(d.getFullYear()).padStart(4,"0"),pad(d.getMonth()+1),pad(d.getDate())].join('-')
 const at=(s:string)=>new Date(s.slice(0,10)+'T12:00')
 const offset=(d:Date,n:number)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12)
 const monday=(d:Date)=>offset(d,-((d.getDay()+6)%7))
@@ -47,10 +59,42 @@ export async function boot(ui:UI){
  const date=(s:string,opts:Intl.DateTimeFormatOptions={dateStyle:'medium'})=>at(s).toLocaleDateString(lang,opts)
  const show=(n:string)=>n.startsWith('@')&&builtins.includes(n.slice(1))?t(n.slice(1)):n.replace(/^~/,'')
  const normalized=(name:string)=>name.trim().replace(/\s+/g,' ').toLowerCase().replace(/^wznosy hantlii bokiem$/,'wznosy hantli bokiem')
- const lookup=(person:Row,label:string)=>person.Exercises.find((e:Row)=>normalized(show(e.Name))===normalized(label))
+ const aliases=new Map<string,string>()
+ for(const k of builtins){
+  const key=k==='plank'?'forearm':k==='push'?'classicPush':k
+  aliases.set('@'+k,key)
+  for(const l of ['pl','en'])aliases.set(normalized(ui.translate(l,k)),key)
+ }
+ const code=(name:string)=>aliases.get(name)??aliases.get(normalized(show(name)))
+ const identity=(name:string)=>code(name)?'@'+code(name):'~'+normalized(show(name))
+ const lookup=(person:Row,label:string)=>person.Exercises.find((e:Row)=>identity(e.Name)===identity('~'+label))
+ function defaults(person:Row,name:string):string[]{
+  const groups=defaultGroups[code(name)||'']?.split(' ')||[]
+  return groups.filter(id=>person.Muscles.some((m:Row)=>m.Id===id))
+ }
+ function enrich(person:Row){
+  const merged=new Map<string,Row>()
+  for(const item of person.Exercises){
+   const id=identity(item.Name)
+   const prev=merged.get(id)
+   const prefer=!prev||item.Name===id||['@plank','@push'].includes(prev.Name)
+   const best=prefer?item:prev
+   const Name=best.Name.replace(/^~wznosy hantlii bokiem$/i,'~Wznosy hantli bokiem')
+   merged.set(id,{...best,Name,MuscleIds:unique([...(prev?.MuscleIds||[]),...(item.MuscleIds||[])])})
+  }
+  person.Exercises=[...merged.values()]
+  for(const ex of person.Exercises)if(!ex.MuscleIds.length)ex.MuscleIds=defaults(person,ex.Name)
+  person.Custom=person.Exercises.filter((x:Row)=>x.Name.startsWith('~')).map((x:Row)=>x.Name.slice(1))
+  person.CatalogEnriched=true
+ }
  const encode=(n:string)=>lookup(p,n)?.Name||'~'+n.trim()
+ const muscleName=(m:Row)=>m.Name.startsWith('@')&&muscleKeys.includes(m.Name.slice(1))?t(m.Name.slice(1)):m.Name.replace(/^~/,'')
  function initialize(person:Row){
-  if(person.Exercises!=null)return
+  person.Muscles??=muscleKeys.map(Id=>({Id,Name:'@'+Id}))
+  if(person.Exercises!=null){
+   if(!person.CatalogEnriched)enrich(person)
+   return
+  }
   person.Exercises=[]
   const names=new Set<string>()
   function add(Name:string,Timed:boolean){
@@ -59,7 +103,7 @@ export async function boot(ui:UI){
    names.add(key)
    person.Exercises.push({Name,Timed})
   }
-  for(const plan of person.Plans)for(const day of plan.Days)for(const x of day.Items)
+  for(const plan of person.Plans)for(const day of [...plan.Days,...Object.values<Row>(plan.Versions||{})])for(const x of day.Items)
    add(x.Name,x.Seconds!=null)
   for(const session of person.History)for(const x of session.Sets)
    add(x.Name,x.Seconds!=null&&x.Reps==null)
@@ -68,6 +112,7 @@ export async function boot(ui:UI){
    if(['en','pl'].some(l=>names.has(normalized(ui.translate(l,k)))))continue
    add('@'+k,['plank','forearm','run','bike','walk'].includes(k))
   }
+  enrich(person)
  }
  function selectExercise(x:Row,label:string){
   const found=lookup(p,label)
@@ -78,7 +123,33 @@ export async function boot(ui:UI){
   x.timed=found.Timed
   return changed
  }
- const schedule=(d:Date)=>p.Plans.find((x:Row)=>x.Id===p.Week[days[d.getDay()]])
+ const activeKey=(versions:Row,day:string)=>Object.keys(versions).filter(k=>k<=day).sort().at(-1)||''
+ const versionKeys:Record<string,string>={}
+ const currentKey=(id:string,versions:Row)=>versionKeys[id]??activeKey(versions,iso())
+ const weekAt=(day:string)=>p.Weeks[activeKey(p.Weeks,day)]??p.Week
+ function planAt(plan:Row,day:string){
+  const revision=plan.Versions[activeKey(plan.Versions,day)]
+  return revision?{...plan,Name:revision.Name,Days:[revision]}:plan
+ }
+ function schedule(d:Date){
+  const day=iso(d),id=weekAt(day)[days[d.getDay()]]
+  const plan=p.Plans.find((x:Row)=>x.Id===id)
+  return plan&&planAt(plan,day)
+ }
+ function upcomingWorkout(today:Date){
+  const tomorrow=offset(today,1)
+  const starts=[tomorrow,...Object.keys(p.Weeks).filter(x=>x>iso(tomorrow)).sort().map(at)]
+  for(const start of starts)for(let i=0;i<7;i++){
+   const day=offset(start,i)
+   if(schedule(day))return day
+  }
+ }
+ function age(birth:string,today=iso()){
+  return Number(today.slice(0,4))-Number(birth.slice(0,4))-Number(today.slice(5)<birth.slice(5))
+ }
+ function ageText(birth:string){
+  return birth&&age(birth)>=0&&age(birth)<=130?t('age')+' · '+age(birth):''
+ }
  function notify(k:string){
   const el=document.querySelector('output')!
   el.textContent=t(k);clearTimeout(timer);timer=window.setTimeout(()=>el.textContent='',4000)
@@ -93,14 +164,19 @@ export async function boot(ui:UI){
    if(action==='quit'){document.body.textContent=t('closed');return true}
    state=await r.json();data=state.data
    lang=data?.Language && data.Language!=='auto'?data.Language:state.language
+   const upgrade=data?.People.some((x:Row)=>!x.CatalogEnriched)
    data?.People.forEach(initialize)
    document.documentElement.lang=lang
    document.documentElement.dataset.theme=data?.Theme||'auto'
-   if(value!==undefined)notify('saved')
+   if(upgrade&&action!=='catalog'){
+    busy=false
+    return await request('catalog',data)
+   }
+   if(value!==undefined&&action!=='catalog')notify('saved')
    return true
   }catch{notify('offline');return false}finally{busy=false}
  }
- function reset(){from=to=query=filter=exercise='';selected=iso()}
+ function reset(){weekFocus=iso();for(const key of Object.keys(versionKeys))delete versionKeys[key];from=to=query=filter=exercise='';selected=iso()}
  function go(k:string){
   if(location.hash==='#/'+k){page=k;draw()}else location.hash='/'+k
  }
@@ -124,6 +200,7 @@ export async function boot(ui:UI){
  function input(o:Row,k:string,label:string,type='text',required=false,max=1000000){
   const numeric=['int','decimal','load'].includes(type)
   return <label>{t(label)}<input type={numeric?'text':type} required={required} list={label==='exercise'?'names':undefined}
+   max={k==='BirthDate'?iso():undefined}
    inputMode={numeric?'decimal':undefined} value={o[k]??''} onChange={e=>{
     const el=e.currentTarget,v=el.value
     o[k]=v;draft!.dirty=true
@@ -132,6 +209,10 @@ export async function boot(ui:UI){
      draw()
      document.querySelectorAll<HTMLInputElement>('input[list="names"]')[n]?.focus()
      return
+    }
+    if(k==='BirthDate'&&!ui.live){
+     const label=document.querySelector('.agePreview')
+     if(label)label.textContent=ageText(v)
     }
     if(numeric){
      const n=Number(v.replace(',','.'))
@@ -147,12 +228,15 @@ export async function boot(ui:UI){
   }}/>{t(label)}</label>
  }
  const num=(v:any)=>v==null||v===''?null:Number(String(v).replace(',','.'))
- function edit(kind:string,i=-1,plan?:Row){
+ function edit(kind:string,i=-1,plan?:Row,start?:string){
   const target=kind==='People'?data:p
-  const old=structuredClone(target[kind]?.[i])
-  const base={Exercises:{Name:'',Timed:false},People:{Plans:[],Week:{},Measures:[],Custom:[],History:[]},Plans:{Id:crypto.randomUUID()},
+  let old=structuredClone(target[kind]?.[i])
+  const effective=kind==='Plans'&&old?(start??currentKey(old.Id,old.Versions)):''
+  if(effective)old=planAt(old,effective)
+  const base={Muscles:{Id:crypto.randomUUID(),Name:''},Exercises:{Name:'',Timed:false},People:{Plans:[],Week:{},Measures:[],Custom:[],History:[]},Plans:{Id:crypto.randomUUID()},
    Measures:{Date:iso()},History:{Name:plan?.Name||'',Rating:5}}[kind]
   const obj=old||base
+  if(kind==='Muscles')obj.Name=muscleName(obj)
   if(kind==='Exercises')obj.Name=show(obj.Name)
   if(kind==='Measures')obj.Date=obj.Date.slice(0,10)
   let items:Row[]=[]
@@ -172,13 +256,13 @@ export async function boot(ui:UI){
    }
    if(!old)items=plan?plan.Days[0].Items.map((x:Row)=>({...x,label:show(x.Name),timed:x.Seconds!=null,rows:Array.from({length:x.Count},()=>({}))})):[{label:'',rows:[{}]}]
   }
-  draft={kind,i,obj,items,started:Date.now(),dirty:false}
+  draft={kind,i,obj,items,effective,started:Date.now(),dirty:false}
   draw()
  }
  function remember(person:Row,items:Row[]){
   for(const x of items){
    if(!lookup(person,show(x.Name)))
-    person.Exercises.push({Name:x.Name,Timed:x.Seconds!=null&&x.Reps==null})
+    person.Exercises.push({Name:x.Name,Timed:x.Seconds!=null&&x.Reps==null,MuscleIds:defaults(person,x.Name)})
   }
   person.Custom=unique([...person.Custom,...items.filter(x=>x.Name.startsWith('~')).map(x=>x.Name.slice(1))])
  }
@@ -188,20 +272,34 @@ export async function boot(ui:UI){
   const list=kind==='People'?next.People:user[kind]
   let entry:Row={...obj,Name:obj.Name?.trim(),Notes:obj.Notes||''}
   if(kind!=='Measures'&&!entry.Name)return notify('bad')
-  if(['Plans','People'].includes(kind)&&list.some((x:Row,j:number)=>i!==j&&x.Name.toLowerCase()===entry.Name.toLowerCase()))return notify('duplicate')
-  if(kind==='Exercises'){
-   if(list.some((x:Row,j:number)=>i!==j&&normalized(show(x.Name))===normalized(entry.Name)))return notify('duplicate')
-   const original=list[i]?.Name
-   entry={Name:original&&show(original)===entry.Name?original:'~'+entry.Name,Timed:!!obj.Timed}
+  if(['Plans','People'].includes(kind)&&list.some((x:Row,j:number)=>i!==j&&[x.Name,...Object.values<Row>(x.Versions||{}).map(v=>v.Name)].some(n=>n.toLowerCase()===entry.Name.toLowerCase())))return notify('duplicate')
+  if(kind==='Muscles'){
+   if(list.some((m:Row,j:number)=>i!==j&&normalized(muscleName(m))===normalized(entry.Name)))return notify('duplicate')
+   entry={Id:obj.Id,Name:list[i]&&muscleName(list[i])===entry.Name?list[i].Name:'~'+entry.Name}
   }
-  if(kind==='People')initialize(entry)
-  if(kind==='People')for(const k of ['Age','Weight','Height'])entry[k]=num(obj[k])
+  if(kind==='Exercises'){
+   if(list.some((x:Row,j:number)=>i!==j&&identity(x.Name)===identity('~'+entry.Name)))return notify('duplicate')
+   const original=list[i]?.Name
+   entry={Name:original&&show(original)===entry.Name?original:'~'+entry.Name,Timed:!!obj.Timed,MuscleIds:obj.MuscleIds??defaults(user,"~"+entry.Name)}
+  }
+  if(kind==='People'){
+   initialize(entry)
+   entry.BirthDate=obj.BirthDate||null
+   if(entry.BirthDate){
+    if(entry.BirthDate>iso()||age(entry.BirthDate)>130)return notify('birthError')
+    entry.Age=null
+   }
+   for(const k of ['Weight','Height'])entry[k]=num(obj[k])
+  }
   if(kind==='Measures'){
    entry.Date=obj.Date+'T00:00:00'
    for(const k of Object.keys(fields))entry[k]=num(obj[k])
    if(!Object.keys(fields).some(k=>entry[k]))return notify('needMeasure')
   }
   const id=(x:Row)=>x.Name&&show(x.Name)===x.label?x.Name:encode(x.label)
+  // Saving an existing plan or session must not restore removed library entries.
+  const inherited=new Set(items.filter((x:Row)=>x.Name&&show(x.Name)===x.label).map((x:Row)=>x.Name))
+  const additions=(rows:Row[])=>rows.filter(x=>!inherited.has(x.Name))
   if(items.some((x:Row)=>!x.label?.trim()))return notify('bad')
   if(kind==='Plans'){
    if(!items.length)return notify('empty')
@@ -209,7 +307,12 @@ export async function boot(ui:UI){
     const goal=num(x.goal)
     return {Name:id(x),Count:num(x.Count),Min:x.timed?null:goal,Max:x.timed?null:goal,Seconds:x.timed?goal:null,Km:x.Km??null}
    })
-   remember(user,targets);entry.Days=[{Name:entry.Name,Items:targets}]
+   remember(user,additions(targets))
+   const day={Name:entry.Name,Items:targets}
+   if(draft!.effective){
+    entry=list[i]
+    entry.Versions[draft!.effective]=day
+   }else entry.Days=[day]
   }
   if(kind==='History'){
    entry.Start=obj.Date+'T'+obj.Time+':00'
@@ -218,10 +321,15 @@ export async function boot(ui:UI){
    entry.Sets=items.flatMap((x:Row)=>x.rows.map((r:Row)=>({Name:id(x),Reps:num(r.Reps),Seconds:num(r.Seconds),Km:num(r.Km),Kg:num(x.shared?x.load:r.Kg)}))
     .filter((r:Row)=>r.Reps||r.Seconds||r.Km))
    if(!entry.Sets.length)return notify('atLeast')
-   remember(user,entry.Sets)
+   remember(user,additions(entry.Sets))
+   for(const set of entry.Sets){
+    const old=i>=0?list[i].Sets.find((r:Row)=>r.Name===set.Name):null
+    set.MuscleIds=old?.MuscleIds??lookup(user,show(set.Name))?.MuscleIds??defaults(user,set.Name)
+   }
   }
   if(i<0)list.push(entry);else list[i]=entry
   if(await request('state',next)){
+   if(kind==='Plans')versionKeys[entry.Id]=draft!.effective
    draft=null
    if(kind==='People'){index=i<0?list.length-1:i;reset();go('home')}
    if(kind==='History')selected=obj.Date
@@ -231,14 +339,16 @@ export async function boot(ui:UI){
  let drag=0
  function editor(){
   const {kind,i,obj,items}=draft!
+  if(kind==='assignment')return assignmentEditor(i,obj)
   const log=kind==='History',plan=kind==='Plans'
   const mutate=(fn:()=>void)=>{fn();draft!.dirty=true;draw()}
   const move=(a:number,b:number)=>mutate(()=>items.splice(b,0,items.splice(a,1)[0]))
-  const title=i>=0?'edit':({Exercises:'addEx',People:'newPerson',Plans:'addPlan',Measures:'addMeasure',History:'start'} as Row)[kind]
+  const title=i>=0?'edit':({Muscles:'addMuscle',Exercises:'addEx',People:'newPerson',Plans:'addPlan',Measures:'addMeasure',History:'start'} as Row)[kind]
   return ui.modal(t(title),<form onSubmit={e=>{e.preventDefault();save()}}>
+   {plan&&i>=0&&<p>{draft!.effective?t('effective')+' '+date(draft!.effective):t('base')}</p>}
    {kind!=='Measures'&&input(obj,'Name','name','text',true)}
    {kind==='Exercises'&&<>{check(obj,'Timed','timed')}<p>{t('libraryHint')}</p></>}
-   {kind==='People'&&<div className="row">{input(obj,'Age','age','int',false,130)}{input(obj,'Height','height','decimal',false,300)}{input(obj,'Weight','weight','decimal',false,1000)}</div>}
+   {kind==='People'&&<div className="row"><div>{input(obj,'BirthDate','birth','date')}<small className="agePreview">{ageText(obj.BirthDate)}</small>{obj.Age&&!obj.BirthDate&&<p>{t('legacyAge')}</p>}</div>{input(obj,'Height','height','decimal',false,300)}{input(obj,'Weight','weight','decimal',false,1000)}</div>}
    {(log||kind==='Measures')&&<div className="row">{input(obj,'Date','day','date',true)}
     {log&&<>{input(obj,'Time','time','time',true)}{input(obj,'Minutes','minutes','int',false,1440)}{input(obj,'Rating','rating','int',true,10)}</>}</div>}
    {kind==='Measures'&&<div className="row">{Object.entries(fields).map(([k,l])=><div key={k}>{input(obj,k,l,'decimal',false,k==='Kg'?1000:1000000)}</div>)}</div>}
@@ -276,16 +386,49 @@ export async function boot(ui:UI){
    <footer>{btn('cancel',close)}<button className="primary">{t('save')}</button></footer>
   </form>,close)
  }
+ function sortedMuscles():Row[]{
+  return [...p.Muscles].sort((a,b)=>muscleName(a).localeCompare(muscleName(b),lang))
+ }
+ function assignmentEditor(i:number,x:Row){
+  const ids:string[]=x.MuscleIds
+  async function submit(e:React.FormEvent){
+   e.preventDefault()
+   const next=structuredClone(data)
+   next.People[index].Exercises[i].MuscleIds=ids
+   if(await request('state',next)){draft=null;draw()}
+  }
+  return ui.modal(t('muscles'),<form onSubmit={submit}>
+   <h3>{show(x.Name)}</h3><p>{t('muscleHint')}</p>
+   {!p.Muscles.length&&<p>{t('addMuscle')} · {t('muscles')}</p>}
+   <div className="muscleGrid">{sortedMuscles().map(m=>
+    <label key={m.Id} className="check"><input type="checkbox" value={m.Id} checked={ids.includes(m.Id)}
+     onChange={e=>{
+      if(e.currentTarget.checked)ids.push(m.Id)
+      else ids.splice(ids.indexOf(m.Id),1)
+      draft!.dirty=true
+      if(ui.live)draw()
+     }}/>{muscleName(m)}</label>
+   )}</div>
+   <footer>{btn('cancel',close)}<button className="primary">{t('save')}</button></footer>
+  </form>,close)
+ }
  function actions(kind:string,x:Row){
   const i=(kind==='People'?data:p)[kind].indexOf(x)
-  return <div className="row">{btn('edit',()=>edit(kind,i))}
+  return <div className="row actions">{btn('edit',()=>edit(kind,i))}
+   {kind==='Exercises'&&btn('muscles',()=>{
+    draft={kind:'assignment',i,obj:{Name:x.Name,MuscleIds:[...(x.MuscleIds||[])]},dirty:false}
+    draw()
+   },'assign')}
    {kind==='Plans'&&btn('copy',()=>{
-    edit(kind,i);draft!.i=-1;draft!.obj.Id=crypto.randomUUID();draft!.obj.Name+=' · '+t('suffix');draw()
+    edit(kind,i);draft!.i=-1;draft!.effective="";draft!.obj.Versions={};draft!.obj.Id=crypto.randomUUID();draft!.obj.Name+=' · '+t('suffix');draw()
    })}
    {btn('delete',async()=>{
-    if(!confirm(t(kind==='Plans'?'removePlan':'confirm')))return
+    const question=kind==='Muscles'?t('removeMuscle').replace('{name}',()=>muscleName(x)):kind==='Exercises'?t('removeExercise').replace('{name}',()=>show(x.Name)):t(kind==='Plans'?'removePlan':'confirm')
+    if(!confirm(question))return
     const next=structuredClone(data),user=next.People[index]
-    if(kind==='Plans')for(const day of days)if(user.Week[day]===x.Id)delete user.Week[day]
+    if(kind==='Muscles')for(const ex of user.Exercises)ex.MuscleIds=ex.MuscleIds.filter((id:string)=>id!==x.Id)
+    if(kind==='Exercises')user.Custom=user.Custom.filter((n:string)=>normalized(n)!==normalized(show(x.Name)))
+    if(kind==='Plans')for(const week of [user.Week,...Object.values<Row>(user.Weeks)])for(const day of days)if(week[day]===x.Id)delete week[day]
     ;(kind==='People'?next:user)[kind].splice(i,1)
     if(await request('state',next)){
      if(kind==='People'&&i<=index){index=i===index?-1:index-1;reset()}
@@ -296,7 +439,7 @@ export async function boot(ui:UI){
  function goal(x:Row){return x.Count+' × '+fmt(x.Seconds??x.Max??x.Min??x.Km)+' '+t(x.Seconds?'sec':x.Max||x.Min?'reps':'km')}
  function calendar(){
   const day=at(selected),month=day.getMonth(),year=day.getFullYear(),first=new Date(year,month,1,12)
-  const plan=schedule(day)
+  const plan=schedule(day),available=p.Plans.map((x:Row)=>planAt(x,selected))
   function shift(n:number){selected=iso(new Date(year,month+n,1,12));draw()}
   return <><section className="card">
    <div className="row"><button onClick={()=>shift(-12)}>«</button><button onClick={()=>shift(-1)}>‹</button>
@@ -311,7 +454,7 @@ export async function boot(ui:UI){
   </section>
   <div className="card"><h3>{date(selected)} · {plan?.Name||t('rest')}</h3>
    <div className="row">{plan&&btn('start',()=>edit('History',-1,plan),'primary')}
-   {pick('another','',['',...p.Plans.map((x:Row)=>x.Id)],v=>v&&edit('History',-1,p.Plans.find((x:Row)=>x.Id===v)),v=>p.Plans.find((x:Row)=>x.Id===v)?.Name||'—')}
+   {pick('another','',['',...available.map((x:Row)=>x.Id)],v=>v&&edit('History',-1,available.find((x:Row)=>x.Id===v)),v=>available.find((x:Row)=>x.Id===v)?.Name||'—')}
    {btn('free',()=>edit('History'))}</div></div>{sessions(historyList().filter(x=>x.Start.startsWith(selected)))}</>
  }
  function historyList():Row[]{return [...p.History].sort((a,b)=>b.Start.localeCompare(a.Start))}
@@ -324,7 +467,7 @@ export async function boot(ui:UI){
  }
  const stats=(values:Row)=><div className="tiles">{Object.entries(values).map(([k,v])=><section className="card" key={k}><i>{mark(({total:'week',active:'month',sec:'duration',max:'weight'} as Row)[k]||k)}</i><small>{t(k)}</small><strong>{typeof v==='number'?fmt(v):v}</strong></section>)}</div>
  function home(){
-  const today=new Date(),rows=historyList(),upcoming=Array.from({length:7},(_,i)=>offset(today,i+1)).find(d=>schedule(d))
+  const today=new Date(),rows=historyList(),upcoming=upcomingWorkout(today)
   const weight=[...p.Measures].sort((a,b)=>b.Date.localeCompare(a.Date)).find(x=>x.Kg)?.Kg
   return <><section className="hero card">{barbell()}<small>{date(iso(),{dateStyle:'full'})}</small><h1>{schedule(today)?.Name||t('rest')}</h1>
    <p>{t('next')} · {upcoming?date(iso(upcoming))+' / '+schedule(upcoming).Name:'—'}</p>
@@ -348,12 +491,60 @@ export async function boot(ui:UI){
   const points=rows.filter(x=>metric(x)!=null).map(x=>({date:date(x[time]),value:metric(x)!})).reverse()
   return points.length?<section className="card" key={key}><h3>{t(key)}</h3>{ui.chart(points,t(key))}</section>:null
  }
+ let weekFocus=iso()
+ function summarize(items:Row[]){
+  const ids=new Set<string>(),unknown=new Set<string>()
+  for(const item of items){
+   const selected=item.MuscleIds?.length?item.MuscleIds:lookup(p,show(item.Name))?.MuscleIds??defaults(p,item.Name)
+   const valid=selected.filter((id:string)=>p.Muscles.some((m:Row)=>m.Id===id))
+   if(!valid.length)unknown.add(show(item.Name))
+   for(const id of valid)ids.add(id)
+  }
+  return {ids,unknown}
+ }
+ function planSummary(items:Row[]){
+  const {ids,unknown}=summarize(items)
+  return <section className="focusGroups"><small>{t('targets')}</small>
+   <div>{sortedMuscles().filter(m=>ids.has(m.Id)).map(m=><span key={m.Id}>{muscleName(m)}</span>)}</div>
+   {unknown.size>0&&<small>{t('unmapped')} · {[...unknown].join(', ')}</small>}
+  </section>
+ }
+ function muscleWeek(){
+  const start=monday(at(weekFocus)),end=offset(start,6)
+  const sessions=historyList().filter(s=>s.Start.slice(0,10)>=iso(start)&&s.Start.slice(0,10)<=iso(end))
+  const totals=new Map<string,number>(),missing=new Set<string>()
+  for(const session of sessions){
+   const {ids,unknown}=summarize(session.Sets)
+   for(const id of ids)totals.set(id,(totals.get(id)||0)+1)
+   for(const label of unknown)missing.add(label)
+  }
+  const groups=sortedMuscles(),active=groups.filter(m=>totals.has(m.Id)).sort((a,b)=>totals.get(b.Id)!-totals.get(a.Id)!)
+  const unused=groups.filter(m=>!totals.has(m.Id))
+  function focus(day:string){if(/^\d{4}-\d{2}-\d{2}$/.test(day)){weekFocus=day;draw()}}
+  return <section className="card muscleWeek">
+   <h3>{t('muscleWeek')}</h3>
+   <div className="row">
+    <button aria-label={t('prevWeek')} onClick={()=>focus(iso(offset(start,-7)))}>‹</button>
+    <label>{t('pickWeek')}<input type="date" min="1900-01-01" max="9998-12-31" value={weekFocus} onChange={e=>focus(e.currentTarget.value)}/></label>
+    <button aria-label={t('nextWeek')} onClick={()=>focus(iso(offset(start,7)))}>›</button>
+    {btn('thisWeek',()=>focus(iso()))}
+   </div>
+   <b>{date(iso(start))} – {date(iso(end))} · {t('total')} {sessions.length}</b>
+   {sessions.length===0?<p>{t('noActivity')}</p>:<>
+    <p>{t('weeklyHint')}</p>
+    {active.map(m=><div className="frequency" key={m.Id}><span>{muscleName(m)}</span>
+     <progress max={sessions.length} value={totals.get(m.Id)}/><b>{totals.get(m.Id)} ×</b></div>)}
+    {missing.size>0&&<p>{t('unmapped')} · {[...missing].join(', ')}</p>}
+    {unused.length>0&&<details><summary>{t('notTrained')} ({unused.length})</summary><p>{unused.map(muscleName).join(', ')}</p></details>}
+   </>}
+  </section>
+ }
  function analysisPage(){
   const within=(s:string)=>(!from||s.slice(0,10)>=from)&&(!to||s.slice(0,10)<=to)
   const rows=historyList().filter(x=>within(x.Start)),measures:Row[]=[...p.Measures].filter(x=>within(x.Date)).sort((a,b)=>b.Date.localeCompare(a.Date))
   const names=unique(historyList().map(x=>x.Name))
   const criteria={from,to,query}
-  return <><form key={rangeVersion} className="card row" onSubmit={e=>{
+  return <>{page==='progress'&&<>{muscleWeek()}<h3>{t('otherStats')}</h3></>}<form key={rangeVersion} className="card row" onSubmit={e=>{
    e.preventDefault()
    if(criteria.from&&criteria.to&&criteria.from>criteria.to)return notify('range')
    from=criteria.from;to=criteria.to;query=criteria.query;draw()
@@ -430,28 +621,81 @@ export async function boot(ui:UI){
    <p>{t('libraryHint')}</p>
    {rows.map(x=><div key={x.Name} className="line"><b>{show(x.Name)}</b>
     <span className={x.Timed?'timed':''}>{t(x.Timed?'seconds':'reps')}</span>
-    {btn('edit',()=>edit('Exercises',p.Exercises.indexOf(x)))}</div>)}
+    {actions('Exercises',x)}
+    {x.MuscleIds.length>0&&<div className="tags">{sortedMuscles().filter(m=>x.MuscleIds.includes(m.Id)).map(m=><span key={m.Id}>{muscleName(m)}</span>)}</div>}</div>)}
   </section>
+ }
+ function versions(plan?:Row){
+  const id=plan?.Id||'schedule',entries=plan?.Versions??p.Weeks
+  const keys=Object.keys(entries).sort(),key=currentKey(id,entries)
+  const nextDate=keys.find(k=>k>key)
+  async function create(e:React.FormEvent<HTMLFormElement>){
+   e.preventDefault()
+   const day=String(new FormData(e.currentTarget).get('effective'))
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day==='0001-01-01')return notify('bad')
+   if(entries[day])return notify('existingVersion')
+   if(plan){edit('Plans',p.Plans.indexOf(plan),undefined,day);return}
+   const next=structuredClone(data)
+   next.People[index].Weeks[day]=structuredClone(weekAt(day))
+   if(await request('state',next)){versionKeys[id]=day;draw()}
+  }
+  async function remove(){
+   if(!confirm(t('confirmVersion')))return
+   const next=structuredClone(data),user=next.People[index]
+   const list=plan?user.Plans.find((x:Row)=>x.Id===id).Versions:user.Weeks
+   delete list[key]
+   if(await request('state',next)){delete versionKeys[id];draw()}
+  }
+  return <section className="versions">
+   <form className="row" onSubmit={create}>
+    {keys.length>0&&pick('versions',key,['',...keys],v=>{versionKeys[id]=v;draw()},v=>v?date(v):t('base'))}
+    <label>{t('effective')}<input name="effective" type="date" min="0001-01-02" max="9999-12-31" required defaultValue={iso()}/></label>
+    <button className="newVersion">{t('newVersion')}</button>
+    {key&&btn('deleteVersion',remove,'danger')}
+   </form>
+   {keys.length>0&&<b>{t('period')} · {key?date(key):t('base')} – {nextDate?date(iso(offset(at(nextDate),-1))):t('onward')}</b>}
+   <small>{t('versionHint')}</small>
+  </section>
+ }
+ function planCard(x:Row){
+  const key=currentKey(x.Id,x.Versions)
+  const day=x.Versions[key]||x.Days[0]
+  return <section className="card" key={x.Id}><h3>{key?day.Name:x.Name}</h3>
+   {planSummary(day.Items)}
+   {versions(x)}
+   {day.Items.map((e:Row,i:number)=><div className="line" key={i}>{show(e.Name)}<b>{goal(e)}</b></div>)}
+   {actions('Plans',x)}</section>
+ }
+ function schedulePage(){
+  const key=currentKey('schedule',p.Weeks)
+  const week=p.Weeks[key]||p.Week
+  const ref=key===activeKey(p.Weeks,iso())?iso():key||iso(offset(at(Object.keys(p.Weeks).sort()[0]),-7))
+  return <div className="card">{versions()}<p>{t('weekly')}</p>{Array.from({length:7},(_,i)=>{
+   const d=offset(monday(at(ref)),i),k=days[d.getDay()]
+   const when=iso(d)<ref?iso(offset(d,7)):iso(d)
+   const plans=p.Plans.map((x:Row)=>planAt(x,when))
+   return <div className={'line '+(iso(d)===iso()?'selected':'')} key={k}><b>{date(iso(d),{weekday:'long'})}</b>
+    {pick('planned',week[k]||'',['',...plans.map((x:Row)=>x.Id)],async v=>{
+     const next=structuredClone(data),user=next.People[index],target=user.Weeks[key]||user.Week
+     if(v)target[k]=v;else delete target[k]
+     await request('state',next);draw()
+    },v=>plans.find((x:Row)=>x.Id===v)?.Name||t('rest'))}</div>
+  })}</div>
  }
  function content(){
   switch(page){
    case 'profiles':return <>{btn('newPerson',()=>edit('People'),'primary')}
     {!data.People.length&&empty('choose')}
-    {data.People.map((x:Row,i:number)=><div className="card line" key={i}><button className={index===i?'selected':''} onClick={()=>{index=i;reset();go('home')}}>{x.Name}</button>{actions('People',x)}</div>)}</>
+    {data.People.map((x:Row,i:number)=><div className="card line" key={i}><button className={index===i?'selected':''} onClick={()=>{index=i;reset();go('home')}}>{x.Name}</button>{x.BirthDate&&<b className="age">{ageText(x.BirthDate)}</b>}{actions('People',x)}</div>)}</>
    case 'library':return library()
+   case 'muscles':return <section className="card catalog">
+    {btn('addMuscle',()=>edit('Muscles'),'primary')}<p>{t('muscleHelp')}</p>
+    {sortedMuscles().map(m=><div key={m.Id} className="line"><b>{muscleName(m)}</b>{actions('Muscles',m)}</div>)}
+   </section>
    case 'plans':return <>{btn('addPlan',()=>edit('Plans'),'primary')}
     {!p.Plans.length&&empty('hint')}
-    {p.Plans.map((x:Row)=><section className="card" key={x.Id}><h3>{x.Name}</h3>
-     {x.Days[0].Items.map((e:Row,i:number)=><div className="line" key={i}>{show(e.Name)}<b>{goal(e)}</b></div>)}{actions('Plans',x)}</section>)}</>
-   case 'schedule':return <div className="card"><p>{t('weekly')}</p>{Array.from({length:7},(_,i)=>{
-    const d=offset(monday(new Date()),i),k=days[d.getDay()]
-    return <div className={'line '+(iso(d)===iso()?'selected':'')} key={k}><b>{date(iso(d),{weekday:'long'})}</b>
-     {pick('planned',p.Week[k]||'',['',...p.Plans.map((x:Row)=>x.Id)],async v=>{
-      const next=structuredClone(data),week=next.People[index].Week
-      if(v)week[k]=v;else delete week[k]
-      await request('state',next);draw()
-     },v=>p.Plans.find((x:Row)=>x.Id===v)?.Name||t('rest'))}</div>
-   })}</div>
+    {p.Plans.map(planCard)}</>
+   case 'schedule':return schedulePage()
    case 'diary':return calendar()
    case 'home':return home()
    case 'settings':return settings()
@@ -462,10 +706,10 @@ export async function boot(ui:UI){
   p=data?.People[index]
   if(!data)page='settings'
   else if(!p&&page!=='settings')page='profiles'
-  ui.render(<><aside><h2><i>{mark("week")}</i> GymAssistant <button className="menu" aria-label={t('menu')} aria-expanded={!collapsed} onClick={()=>{collapsed=!collapsed;draw()}}>☰</button></h2><nav className={collapsed?'collapsed':''}>{pages.map((k,i)=>p||i>=8?ui.nav(i,k,t(k),page===k):null)}</nav></aside>
+  ui.render(<><aside><h2><i>{mark("week")}</i> GymAssistant <button className="menu" aria-label={t('menu')} aria-expanded={!collapsed} onClick={()=>{collapsed=!collapsed;draw()}}>☰</button></h2><nav className={collapsed?'collapsed':''}>{pages.map((k,i)=>p||i>=9?ui.nav(i,k,t(k),page===k):null)}</nav></aside>
    <main className="min-w-0"><header><h2>{t(page)}</h2>{p&&pick('profiles',String(index),data.People.map((_:Row,i:number)=>String(i)),v=>{index=Number(v);reset();draw()},v=>data.People[Number(v)].Name)}</header>
     <div key={page+index}>{content()}</div></main>{draft&&editor()}</>)
  }
- if(await request('state'))draw()
+ if(await request('state')||data)draw()
  else document.getElementById('root')!.textContent=t('offline')
 }

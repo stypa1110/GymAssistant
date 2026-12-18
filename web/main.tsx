@@ -1,7 +1,7 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
 import {HashRouter, Link} from 'react-router-dom'
-import {LayoutDashboard,Dumbbell,Library,CalendarDays,BookOpen,History,ChartSpline,Ruler,Users,Settings} from 'lucide-react'
+import {LayoutDashboard,Dumbbell,Library,BicepsFlexed,CalendarDays,BookOpen,History,ChartSpline,Ruler,Users,Settings} from 'lucide-react'
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip} from 'recharts'
 import * as Dialog from '@radix-ui/react-dialog'
 import i18next from 'i18next'
@@ -11,7 +11,7 @@ import './utilities.css'
 import './style.css'
 import {boot} from './app'
 const root=createRoot(document.getElementById('root')!)
-const icons=[LayoutDashboard,Dumbbell,Library,CalendarDays,BookOpen,History,ChartSpline,Ruler,Users,Settings]
+const icons=[LayoutDashboard,Dumbbell,Library,BicepsFlexed,CalendarDays,BookOpen,History,ChartSpline,Ruler,Users,Settings]
 i18next.init({resources:{pl:{translation:pl},en:{translation:en}},fallbackLng:'en',initAsync:false})
 boot({live:true,
  render:node=>root.render(<HashRouter>{node}</HashRouter>),

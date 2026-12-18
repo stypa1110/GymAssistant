@@ -13,7 +13,7 @@ The original Windows desktop version is preserved on `legacy/wpf`. The web app i
 
 ## Training workflow
 
-1. Choose or create a profile. Only the name is required. Use the profile selector to switch between independent plans, custom exercises, schedules, measurements and workout histories. Deleting a profile deletes its records.
+1. Choose or create a profile. Only the name is required. Enter an optional date of birth to show age in completed years. The app uses the current local date. Older profiles retain their previous age value until a birth date is supplied. No birth date is inferred. Use the profile selector to switch between independent plans, custom exercises, schedules, measurements and workout histories. Deleting a profile deletes its records.
 2. **Dashboard** shows today's schedule, next workout, weekly and monthly counts, total minutes, latest weight and recent sessions. Select a weekday on the dashboard to open that date in the diary.
 3. **Training plans** stores templates. Use **Choose from library** or type an exercise name. Set the number of sets and the target per set. Check **Timed exercise** to use seconds. Use the arrows or drag rows to reorder. Duplicate a plan to create a variation.
 4. **Schedule** repeats every Monday through Sunday. Each selection saves immediately. Choose a rest day to clear an assignment. A renamed plan keeps its assignments. Deleting a plan clears them. Neither changes logged sessions.
@@ -23,13 +23,29 @@ The original Windows desktop version is preserved on `legacy/wpf`. The web app i
 8. **Measurements** accepts any combination of weight, waist, hips or arm circumference. Review chart points and changes from the previous available value.
 9. **Settings** follows the OS interface language (Polish, otherwise English) and system theme by default. Choose an explicit language or light/dark theme for all profiles. User text is preserved.
 
+## Changing a plan on a specific date
+
+In **Training plans**, set **Effective from** on an existing plan and click **Change from date**. The editor starts with the plan that applies on that day. Change its name, exercises or targets and save. In **Schedule**, use the same controls to copy the weekly assignments effective on a chosen date, then change individual weekdays. Assignments save immediately. Plan versions and schedule versions are independent.
+
+Each change starts on the selected calendar day, including midweek, and ends when the next version starts. The dashboard and diary use the applicable versions for each day. **Versions** lets you inspect or edit an existing period. Use **Change from date** to preserve the earlier period. Removing a version extends the previous period. Deleting the entire plan clears all its assignments. Saved workout results remain unchanged.
+
 ## Exercise library
 
 Open **Exercise library** in the sidebar. Search by name, use **Add exercise** to create an entry, or select **Edit** beside a name. Leave **Timed exercise** unchecked for repetitions. Check it for seconds. A forearm plank, for example, uses seconds.
 
 Each profile has a separate library. The first time an older journal is opened, the app reads exercise names and units from its plans, past sessions and custom names, then fills in missing defaults. The library is persisted on the next save. New profiles start with strength, bodyweight and cardio exercises. Built-in labels follow the interface language. Custom names keep their original spelling.
 
-Choosing a library entry sets the default unit for a new plan row or empty workout row. You can override it for that row. Saving a plan adds unknown exercises to that profile's library with the chosen unit. Cancelling leaves the library unchanged. Editing a library entry never rewrites existing plans or historical results. Edit a plan explicitly to change its saved targets.
+Choosing a library entry sets the default unit for a new plan row or empty workout row. You can override it for that row. Saving a plan adds unknown exercises to that profile's library with the chosen unit. Cancelling leaves the library unchanged. Use **Delete** and confirm to remove a default or custom exercise from this profile’s library. Editing or deleting a library entry never rewrites existing plans or historical results. Edit a plan explicitly to change its saved targets.
+
+## Muscle groups
+
+Open **Muscle groups** to manage the 17 default groups or add your own. In **Exercise library**, choose **Muscle groups** beside an exercise, check any number of groups and save. Uncheck all boxes to clear the assignment. The selected groups appear under the exercise. Renaming a group preserves its links. Deleting a group removes only that group and its links in the current profile. Exercises, workout plans and recorded sessions stay intact.
+
+### Plan focus and weekly activity
+
+Each plan version lists the muscle groups covered by its exercises. On first opening an older journal the app backs it up, merges equivalent exercise names (including plank and forearm plank, and push-up and standard push-up) and fills missing assignments for recognized exercises. Existing assignments are combined when merging duplicates. The original plan and workout records remain intact. Review or change suggested groups in the exercise library.
+
+In **Progress**, select any date to see its Monday–Sunday week. Each logged session counts once per muscle group regardless of how many exercises or sets trained it. Two separate workouts on the same day count twice. Scheduled workouts with no results do not count. The weekly selector is independent of the date filters below. New sets store their assigned groups. Older sets without group information use the exercise library or known defaults. Unmapped exercises are listed separately.
 
 ## Storage, recovery and migration
 

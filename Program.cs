@@ -66,11 +66,11 @@ app.MapPost("/api/quit",()=>{
     return Results.Ok();
 });
 app.MapPut("/api/{action}",async (HttpRequest req,string action)=>{
-    if(action is not ("state" or "import" or "restore"))return Results.NotFound();
+    if(action is not ("state" or "catalog" or "import" or "restore"))return Results.NotFound();
     var body=await new StreamReader(req.Body).ReadToEndAsync();
     lock(gate)
     {
-        if(req.Headers.IfMatch!=revision || (data==null && action=="state"))return Results.Conflict();
+        if(req.Headers.IfMatch!=revision || (data==null && action is ("state" or "catalog")))return Results.Conflict();
         try {
             var next=action=="restore"?store.Load(true):Store.Parse(body,out _);
             if(action!="state")store.Snapshot();

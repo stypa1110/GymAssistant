@@ -18,6 +18,7 @@ const icons=[
  'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  'M8 16l8-8 M3 13l8 8 M1 16l7 7 M13 3l8 8 M16 1l7 7',
  'M3 4v16h4V4z M10 4v16h3V4z M16 5l4 15 3-1-4-15z',
+ 'M12 3l10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
  marks.month,'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
  'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 8v5l3 2',marks.trend,
  'M2 16L16 2l6 6L8 22z M6 12l3 3 M10 8l2 2 M14 4l3 3',

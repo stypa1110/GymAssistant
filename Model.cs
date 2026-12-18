@@ -3,32 +3,35 @@ using System.Text.Json;
 
 namespace GymAssistant;
 
-public record Exercise(string Name, bool Timed);
+public record Muscle(string Id, string Name);
+public record Exercise(string Name, bool Timed)
+{
+    public List<string> MuscleIds { get; init; } = [];
+}
 public record Person(string Name, int? Age, double? Height, double? Weight)
 {
     public Dictionary<DayOfWeek, Guid> Week { get; init; } = [];
-    public Plan? Scheduled(DateTime date) =>
-        Week.TryGetValue(date.DayOfWeek, out var id) ? Plans.Find(plan => plan.Id == id) : null;
-
-    public void RemovePlan(int index)
-    {
-        foreach (var day in Week.Where(pair => pair.Value == Plans[index].Id).Select(pair => pair.Key).ToList())
-            Week.Remove(day);
-        Plans.RemoveAt(index);
-    }
+    public DateOnly? BirthDate { get; init; }
+    public Dictionary<DateOnly, Dictionary<DayOfWeek, Guid>> Weeks { get; init; } = [];
     public List<Plan> Plans { get; init; } = [];
     public List<Session> History { get; init; } = [];
     public List<Measure> Measures { get; init; } = [];
+    public bool CatalogEnriched { get; set; }
+    public List<Muscle>? Muscles { get; init; }
     public List<Exercise>? Exercises { get; set; }
     public List<string> Custom { get; init; } = [];
 }
 public record Plan(string Name, List<Day> Days)
 {
+    public Dictionary<DateOnly, Day> Versions { get; init; } = [];
     public Guid Id { get; init; } = Guid.NewGuid();
 }
 public record Day(string Name, List<Target> Items);
 public record Target(string Name, int Count, int? Min, int? Max, double? Kg, double? Seconds, double? Km);
-public record Effort(string Name, int? Reps, double? Kg, double? Seconds, double? Km);
+public record Effort(string Name, int? Reps, double? Kg, double? Seconds, double? Km)
+{
+    public List<string>? MuscleIds { get; init; }
+}
 public record Session(string Name, DateTime Start, int Minutes, int Rating, string Notes, List<Effort> Sets);
 public record Measure(DateTime Date, double? Kg, double? Waist, double? Hips, double? Arm, string Notes);
 public class Data
@@ -102,6 +105,14 @@ public class Store(string folder)
             if (p.Exercises != null && (p.Exercises.Any(x => string.IsNullOrWhiteSpace(x.Name?.TrimStart('~')))
                 || p.Exercises.Select(x => x.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != p.Exercises.Count))
                 throw new InvalidDataException();
+            var muscles = p.Muscles ?? [];
+            var ids = muscles.Select(m => m.Id).ToHashSet();
+            if (ids.Count != muscles.Count || muscles.Any(m => string.IsNullOrWhiteSpace(m.Id)
+                || string.IsNullOrWhiteSpace(m.Name?.TrimStart('~')))
+                || muscles.Select(m => m.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != muscles.Count
+                || (p.Exercises ?? []).Any(x => x.MuscleIds.Distinct().Count() != x.MuscleIds.Count
+                    || x.MuscleIds.Any(id => !ids.Contains(id))))
+                throw new InvalidDataException();
             Validate(p);
         }
         return data;
@@ -109,11 +120,16 @@ public class Store(string folder)
     static void Validate(Person p)
     {
         static bool Invalid(double? n, double max = 1000000) => n is <= 0 || n > max;
-        if (Invalid(p.Age,130) || Invalid(p.Height,300) || Invalid(p.Weight,1000)
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (p.BirthDate > today || p.BirthDate <= today.AddYears(-131)
+            || p.Weeks.Keys.Any(d => d == default)
+            || p.Plans.Any(plan => plan.Versions.Any(v => v.Key == default || string.IsNullOrWhiteSpace(v.Value.Name)
+                || v.Value.Items.Count == 0 || v.Value.Items.Any(i => string.IsNullOrWhiteSpace(i.Name) || i.Count is < 1 or > 100)))
+            || Invalid(p.Age,130) || Invalid(p.Height,300) || Invalid(p.Weight,1000)
             || p.Plans.Select(x=>x.Id).Distinct().Count()!=p.Plans.Count
             || p.Plans.Select(x=>x.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=p.Plans.Count
-            || p.Week.Any(x=>!Enum.IsDefined(x.Key) || !p.Plans.Any(a=>a.Id==x.Value))
-            || p.Plans.SelectMany(x=>x.Days[0].Items).Any(x=>Invalid(x.Min,100000) || Invalid(x.Max,100000)
+            || p.Weeks.Values.Append(p.Week).SelectMany(w=>w).Any(x=>!Enum.IsDefined(x.Key) || !p.Plans.Any(a=>a.Id==x.Value))
+            || p.Plans.SelectMany(x=>x.Versions.Values.Append(x.Days[0])).SelectMany(d=>d.Items).Any(x=>Invalid(x.Min,100000) || Invalid(x.Max,100000)
                 || Invalid(x.Seconds) || Invalid(x.Km) || x.Kg < 0 || x.Min > x.Max
                 || (x.Min==null && x.Max==null && x.Seconds==null && x.Km==null))
             || p.History.Any(s=>s.Start==default || s.Rating is <1 or >10 || s.Minutes is <1 or >1440

@@ -104,3 +104,28 @@ header select{border-radius:14px;padding:10px 24px 10px 15px}
 .catalog .line span{font-size:13px;font-weight:600;color:var(--a);background:var(--tint);padding:4px 10px;border-radius:20px}
 .catalog .line .timed{color:#08735e;background:#d9f7f0}
 .block>label select{max-width:100%}
+.versions{background:var(--bg);border-radius:14px;padding:12px 16px;margin:12px 0}
+.versions form{margin:0 0 10px}
+.versions label{margin:0;max-width:245px}
+.versions small{display:block;font-weight:400;margin-top:5px}
+.versions b,.agePreview,.age{color:var(--a)}
+.newVersion{background:var(--tint);color:var(--a)}
+.agePreview{display:block;margin-top:5px}
+.catalog .actions{margin:0;gap:6px;flex-wrap:nowrap}
+.muscleGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.muscleGrid .check{cursor:pointer;border:1px solid var(--border);border-radius:11px;padding:10px 12px;margin:0;color:var(--ink)}
+.muscleGrid .check:has(:checked),.assign{background:var(--tint);color:var(--a);border-color:var(--a)}
+.muscleGrid input{flex-shrink:0}
+.catalog .tags{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.catalog .tags span{font-size:12px;background:var(--bg);color:var(--soft)}
+.catalog .actions{flex-wrap:wrap}
+.catalog .actions button{padding:9px 12px}
+@media(min-width:851px){nav a:nth-child(8){margin-top:0}nav a:nth-child(10){margin-top:20px}}
+.focusGroups{margin:14px 0}
+.focusGroups div{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.focusGroups span{background:var(--tint);color:var(--a);font-weight:600;font-size:13px;border-radius:20px;padding:5px 11px}
+.frequency{display:grid;grid-template-columns:minmax(105px,1fr) 2fr 48px;align-items:center;gap:14px;padding:8px 0}
+.frequency progress{width:100%;height:14px;accent-color:var(--a)}
+.frequency b{text-align:right;color:var(--a)}
+.muscleWeek summary{cursor:pointer;color:var(--soft);margin-top:14px}
+.muscleWeek .row label{max-width:210px;margin:0}
