@@ -31,7 +31,7 @@ jobs:
   smoke:
     needs: android
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 9
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -45,11 +45,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           image="system-images;android-35;google_apis;x86_64"
-          sdkmanager "emulator" "$image" > sdk.log
+          timeout 180 sdkmanager "emulator" "$image" > sdk.log
           echo no | avdmanager create avd --force -n gym -k "$image" --device pixel_6
-          emulator -avd gym -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
-          trap 'adb logcat -d -b crash > crash.log || true; adb emu kill || true' EXIT
-          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
+          adb start-server
+          emulator -avd gym -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -memory 2048 -cores 2 > emulator.log 2>&1 &
+          pid=$!
+          trap 'timeout 6 adb logcat -d -b crash > crash.log || true; timeout 6 adb emu kill || true; tail -30 emulator.log' EXIT
+          sleep 5
+          kill -0 "$pid"
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
           adb shell input keyevent 82
           adb install "$(find . -name '*.apk' -print -quit)"
           app=pl.gymassistant.mobile
@@ -57,7 +61,7 @@ jobs:
           mkdir screens
           screen(){
             sleep 2
-            adb shell uiautomator dump /sdcard/window.xml
+            timeout 20 adb shell uiautomator dump /sdcard/window.xml
             adb pull /sdcard/window.xml "screens/$1.xml"
             adb exec-out screencap -p > "screens/$1.png"
             adb shell pidof "$app"
@@ -77,6 +81,7 @@ jobs:
           screen profile
           tap profile android.widget.EditText
           adb shell input text Alex
+          sleep 1
           adb shell input keyevent 4
           screen filled
           tap filled Save
