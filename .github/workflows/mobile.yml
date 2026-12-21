@@ -61,6 +61,7 @@ jobs:
           kill -0 "$pid"
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
           adb shell input keyevent 82
+          sleep 20
           adb install "$(find . -name '*.apk' -print -quit)"
           app=pl.gymassistant.mobile
           adb shell am start -W -n "$app/.MainActivity"
@@ -69,6 +70,12 @@ jobs:
             sleep 2
             timeout 20 adb shell uiautomator dump /sdcard/window.xml
             adb pull /sdcard/window.xml "screens/$1.xml"
+            if grep -q "Pixel Launcher isn.t responding" "screens/$1.xml"; then
+              tap "$1" Wait
+              sleep 5
+              timeout 20 adb shell uiautomator dump /sdcard/window.xml
+              adb pull /sdcard/window.xml "screens/$1.xml"
+            fi
             adb exec-out screencap -p > "screens/$1.png"
             adb shell pidof "$app"
           }
@@ -86,11 +93,14 @@ jobs:
           tap welcome "Create profile"
           screen profile
           tap profile android.widget.EditText
+          sleep 1
           adb shell input text Alex
           sleep 1
-          adb shell input keyevent 4
+          if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent 4; fi
           screen filled
+          grep -q Alex screens/filled.xml
           tap filled Save
+          sleep 1
           screen home
           grep -q 'text="Today"' screens/home.xml
           tap home Plans

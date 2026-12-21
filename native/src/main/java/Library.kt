@@ -39,7 +39,7 @@ import org.json.JSONArray
     val p=g.person
     if(p==null){
         Panel{
-            Icon(Icons.Default.Person,null,tint=colors.primary,modifier=Modifier.size(42.dp))
+            WelcomeArt()
             Title(g.t("Trenuj po swojemu","Train your way"))
             Hint(g.t("Utwórz profil lub przenieś treningi z pliku gym.json. Dane zostają na telefonie.","Create a profile or bring your workouts over from gym.json. Data stays on this device."))
             if(!g.damaged)Action(g.t("Utwórz profil","Create profile")){g.editor=Editor("People",profile(g.catalog))}
@@ -59,7 +59,7 @@ import org.json.JSONArray
         Title(g.t("Dane i kopie","Data and backups"))
         Line(g.t("Importuj gym.json","Import gym.json"),g.t("Z Windows lub poprzedniej aplikacji","From Windows or the previous app"),go=load)
         if(p!=null)Line(g.t("Eksportuj dane","Export data"),go=export)
-        Line(g.t("Przywróć poprzedni zapis","Restore previous save")){g.read(null)}
+        if(p!=null || g.damaged)Line(g.t("Przywróć poprzedni zapis","Restore previous save")){g.read(null)}
     }
     if(!g.damaged)Panel{
         Title(g.t("Wygląd","Appearance"))
@@ -180,5 +180,37 @@ fun Gym.metrics()=if(en)listOf("Weight","Waist","Hips","Arm","Thigh","Chest") el
         repeat(4){val y=size.height*it/3;drawLine(c.copy(alpha=.15f),androidx.compose.ui.geometry.Offset(0f,y),androidx.compose.ui.geometry.Offset(size.width,y))}
         coords.zipWithNext().forEach{(a,b)->drawLine(c,a,b,3.dp.toPx(),StrokeCap.Round)}
         coords.forEach{drawCircle(c,4.dp.toPx(),it)}
+    }
+}
+
+@Composable private fun WelcomeArt(){
+    Canvas(Modifier.fillMaxWidth().height(154.dp).clip(RoundedCornerShape(16.dp))
+        .background(Brush.linearGradient(listOf(Color(0xFF1E4243),Color(0xFF122333))))){
+        val u=minOf(size.width/275f,size.height/150f)
+        val middle=center
+        fun pt(x:Float,y:Float)=androidx.compose.ui.geometry.Offset(middle.x+x*u,middle.y+y*u)
+        repeat(10){i->
+            drawCircle(aqua.copy(alpha=.14f),u*(48+9*i),middle,style=Stroke(u))
+        }
+        rotate(-24f){
+            repeat(6){i->
+                drawLine(lime.copy(alpha=.4f),pt(-170f,18f+5*i),pt(-95f+7*i,18f+5*i),2*u)
+                drawLine(aqua.copy(alpha=.5f),pt(95f-7*i,-18f-5*i),pt(170f,-18f-5*i),2*u)
+            }
+            fun block(x:Float,y:Float,w:Float,h:Float,r:Float,a:Color,b:Color){
+                drawRoundRect(Brush.verticalGradient(listOf(a,b),middle.y+y*u,middle.y+(y+h)*u),
+                    pt(x,y),androidx.compose.ui.geometry.Size(w*u,h*u),androidx.compose.ui.geometry.CornerRadius(r*u))
+            }
+            block(-87f,-7f,174f,15f,4f,Color.White,Color(0xFF658798))
+            repeat(9){i->drawLine(ink.copy(alpha=.35f),pt(-22f+i*5,-6f),pt(-25f+i*5,7f),1.2f*u)}
+            for(side in listOf(-1,1)){
+                val x=if(side<0)-57f else 34f
+                val y=if(side<0)-76f else 60f
+                block(x+3,-34f,23f,76f,7f,Color(0xFF587E34),Color(0xFF243F36))
+                block(x,-40f,23f,76f,7f,Color(0xFFE1FFA5),Color(0xFF93D548))
+                block(x+4,-36f,14f,3f,1f,Color.White,lime)
+                block(y,-28f,16f,52f,5f,aqua,Color(0xFF258C82))
+            }
+        }
     }
 }
