@@ -1,0 +1,237 @@
+{
+  "groups": {
+    "squat": [
+      "quads",
+      "glutes"
+    ],
+    "bench": [
+      "chest",
+      "triceps",
+      "shoulders"
+    ],
+    "dead": [
+      "glutes",
+      "hamstrings",
+      "lowerBack",
+      "forearms"
+    ],
+    "row": [
+      "lats",
+      "upperBack",
+      "biceps"
+    ],
+    "curl": [
+      "biceps",
+      "forearms"
+    ],
+    "press": [
+      "shoulders",
+      "triceps"
+    ],
+    "pull": [
+      "lats",
+      "biceps",
+      "upperBack",
+      "forearms"
+    ],
+    "forearm": [
+      "abs",
+      "obliques"
+    ],
+    "classicPush": [
+      "chest",
+      "triceps",
+      "shoulders"
+    ],
+    "run": [
+      "quads",
+      "hamstrings",
+      "calves",
+      "glutes"
+    ],
+    "bike": [
+      "quads",
+      "glutes",
+      "hamstrings",
+      "calves"
+    ],
+    "walk": [
+      "calves",
+      "quads",
+      "glutes"
+    ],
+    "floorPress": [
+      "chest",
+      "triceps",
+      "shoulders"
+    ],
+    "barRow": [
+      "lats",
+      "upperBack",
+      "biceps",
+      "lowerBack"
+    ],
+    "goblet": [
+      "quads",
+      "glutes",
+      "adductors"
+    ],
+    "barCurl": [
+      "biceps",
+      "forearms"
+    ],
+    "lateral": [
+      "shoulders"
+    ],
+    "grip": [
+      "forearms"
+    ],
+    "romanian": [
+      "hamstrings",
+      "glutes",
+      "lowerBack"
+    ],
+    "dbPress": [
+      "shoulders",
+      "triceps"
+    ],
+    "oneRow": [
+      "lats",
+      "upperBack",
+      "biceps"
+    ],
+    "reverseLunge": [
+      "quads",
+      "glutes",
+      "hamstrings"
+    ],
+    "reverseFly": [
+      "shoulders",
+      "upperBack",
+      "traps"
+    ],
+    "deadBug": [
+      "abs",
+      "obliques"
+    ],
+    "sumo": [
+      "quads",
+      "glutes",
+      "adductors"
+    ],
+    "shrug": [
+      "traps",
+      "forearms"
+    ],
+    "hammer": [
+      "biceps",
+      "forearms"
+    ],
+    "closePush": [
+      "triceps",
+      "chest",
+      "shoulders"
+    ],
+    "crunch": [
+      "abs"
+    ]
+  },
+  "pl": {
+    "squat": "Przysiad",
+    "bench": "Wyciskanie na ławce",
+    "dead": "Martwy ciąg",
+    "row": "Wiosłowanie",
+    "curl": "Uginanie ramion",
+    "press": "Wyciskanie nad głową",
+    "pull": "Podciąganie",
+    "forearm": "Deska na przedramionach",
+    "classicPush": "Pompki klasyczne",
+    "run": "Bieg",
+    "bike": "Rower",
+    "walk": "Marsz",
+    "floorPress": "Wyciskanie hantli na macie",
+    "barRow": "Wiosłowanie sztangą",
+    "goblet": "Przysiad hantlem przy klatce",
+    "barCurl": "Uginanie ramion ze sztangą",
+    "lateral": "Wznosy hantli bokiem",
+    "grip": "Ściskacz regulowany",
+    "romanian": "Rumuński martwy ciąg ze sztangą",
+    "dbPress": "Wyciskanie hantli nad głową",
+    "oneRow": "Wiosłowanie hantlem jednorącz",
+    "reverseLunge": "Zakroki hantlami",
+    "reverseFly": "Odwrotne rozpiętki hantlami",
+    "deadBug": "Dead bug na macie",
+    "sumo": "Przysiad sumo z hantlem",
+    "shrug": "Szrugsy ze sztangą",
+    "hammer": "Uginanie młotkowe z hantlami",
+    "closePush": "Pompki wąskie",
+    "crunch": "Spięcia brzucha na macie",
+    "quads": "Mięśnie czworogłowe ud",
+    "glutes": "Pośladki",
+    "chest": "Klatka piersiowa",
+    "triceps": "Triceps",
+    "shoulders": "Barki",
+    "hamstrings": "Tylna część ud",
+    "lowerBack": "Dolna część pleców",
+    "forearms": "Przedramiona",
+    "lats": "Najszersze grzbietu",
+    "upperBack": "Górna część pleców",
+    "biceps": "Biceps",
+    "abs": "Brzuch",
+    "obliques": "Mięśnie skośne brzucha",
+    "calves": "Łydki",
+    "adductors": "Przywodziciele ud",
+    "traps": "Mięśnie czworoboczne (kaptury)",
+    "plank": "Deska",
+    "push": "Pompki"
+  },
+  "en": {
+    "squat": "Squat",
+    "bench": "Bench press",
+    "dead": "Deadlift",
+    "row": "Row",
+    "curl": "Biceps curl",
+    "press": "Overhead press",
+    "pull": "Pull-up",
+    "forearm": "Forearm plank",
+    "classicPush": "Standard push-up",
+    "run": "Running",
+    "bike": "Cycling",
+    "walk": "Walking",
+    "floorPress": "Dumbbell floor press",
+    "barRow": "Barbell row",
+    "goblet": "Goblet squat",
+    "barCurl": "Barbell curl",
+    "lateral": "Dumbbell lateral raise",
+    "grip": "Adjustable hand gripper",
+    "romanian": "Barbell Romanian deadlift",
+    "dbPress": "Dumbbell overhead press",
+    "oneRow": "One-arm dumbbell row",
+    "reverseLunge": "Dumbbell reverse lunge",
+    "reverseFly": "Dumbbell reverse fly",
+    "deadBug": "Dead bug on mat",
+    "sumo": "Dumbbell sumo squat",
+    "shrug": "Barbell shrug",
+    "hammer": "Dumbbell hammer curl",
+    "closePush": "Close-grip push-up",
+    "crunch": "Mat crunch",
+    "quads": "Quadriceps",
+    "glutes": "Glutes",
+    "chest": "Chest",
+    "triceps": "Triceps",
+    "shoulders": "Shoulders",
+    "hamstrings": "Hamstrings",
+    "lowerBack": "Lower back",
+    "forearms": "Forearms",
+    "lats": "Lats",
+    "upperBack": "Upper back",
+    "biceps": "Biceps",
+    "abs": "Abdominals",
+    "obliques": "Obliques",
+    "calves": "Calves",
+    "adductors": "Hip adductors",
+    "traps": "Trapezius",
+    "plank": "Plank",
+    "push": "Push-up"
+  }
+}
